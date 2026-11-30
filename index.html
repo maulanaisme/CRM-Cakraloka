@@ -1,0 +1,2461 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NusantaraFlow CRM — Dashboard & Operasional Tour</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800 pb-20 lg:pb-8">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Brand & Mode Badge -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold shadow-sm shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div class="truncate">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-slate-900 text-sm sm:text-base tracking-tight truncate">NusantaraFlow CRM</span>
+              <span id="syncStatusBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/80">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                Mode Demo Lokal
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500 truncate">Tour &amp; Travel Pipeline • Fonnte + Shared WA + Google Sheets Ready</p>
+          </div>
+        </div>
+
+        <!-- Desktop Navigation Links -->
+        <nav class="hidden lg:flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/60" aria-label="Navigasi Utama">
+          <button data-nav="dashboard" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all bg-white text-slate-900 shadow-sm">
+            Dashboard
+          </button>
+          <button data-nav="leads" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
+            Leads &amp; Pipeline
+          </button>
+          <button data-nav="followup" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+            Follow-up Hari Ini
+            <span id="navFollowupCount" class="px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-brand-100 text-brand-700">0</span>
+          </button>
+          <button data-nav="master" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
+            Paket, CS &amp; GS Schema
+          </button>
+        </nav>
+
+        <!-- Primary Actions: CS Session, Fonnte Settings, GS Guide, New Lead -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="openWaLoginBtn" type="button" class="px-2.5 py-2 rounded-xl border border-brand-200 bg-brand-50/70 hover:bg-brand-100/80 text-brand-900 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5" title="Login WA & Ganti Akun CS">
+            <svg class="w-4 h-4 text-brand-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+            </svg>
+            <span id="headerActiveCsLabel" class="truncate max-w-[105px] sm:max-w-[140px]">@nadia • WA</span>
+          </button>
+          <button id="openFonnteSettingsBtn" type="button" class="px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition flex items-center gap-1.5" title="Pengaturan API Token & Webhook Fonnte">
+            <span id="headerFonnteDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+            <span class="hidden sm:inline">Fonnte</span>
+          </button>
+          <button id="openGsGuideBtn" type="button" class="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-medium transition flex items-center gap-1.5" title="Panduan Struktur Google Sheets & Apps Script">
+            <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+            </svg>
+            <span class="hidden md:inline">Arsitektur GS</span>
+          </button>
+          <button id="openNewLeadBtn" type="button" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Lead Baru</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Global Filter & Search Strip -->
+      <div class="py-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="relative flex-1 max-w-md">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 105 11a6 6 0 0012 0z" />
+          </svg>
+          <input id="globalSearchInput" type="text" placeholder="Cari nama tamu, no. WA, destinasi, atau kode lead..." class="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 focus:bg-white transition" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+          <select id="filterPeriod" class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+            <option value="all">Semua Periode</option>
+            <option value="today">Masuk Hari Ini</option>
+            <option value="7days">7 Hari Terakhir</option>
+            <option value="30days" selected>30 Hari Terakhir</option>
+          </select>
+
+          <select id="filterCs" class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+            <option value="all">Semua CS</option>
+          </select>
+
+          <select id="filterStatus" class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+            <option value="all">Semua Status</option>
+          </select>
+
+          <button id="resetFiltersBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition">
+            Reset
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Status Banner -->
+  <div id="toastBanner" class="fixed top-20 right-4 z-50 hidden max-w-sm bg-slate-900 text-white text-xs sm:text-sm px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5">
+    <span class="w-2 h-2 rounded-full bg-brand-400 shrink-0"></span>
+    <span id="toastMessage">Perubahan disimpan.</span>
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-5 space-y-6">
+
+    <!-- Notice Strip about Google Sheets & Fonnte Mode -->
+    <div class="bg-brand-50/80 border border-brand-200/80 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-2.5 text-xs sm:text-sm text-brand-900">
+        <svg class="w-5 h-5 text-brand-600 shrink-0 mt-0.5 sm:mt-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <div class="space-y-0.5">
+          <p>
+            <strong>Prototipe Interaktif:</strong> Data sampel tour sudah dimuat agar Anda bisa menguji filter, update status pipeline, chat WA multi-CS, dan simulasi pesan masuk Fonnte. Saat dideploy ke Google Apps Script, webhook <code class="px-1.5 py-0.5 rounded bg-white/90 text-brand-700 font-mono text-xs">doPost(e)</code> &amp; <code class="px-1.5 py-0.5 rounded bg-white/90 text-brand-700 font-mono text-xs">google.script.run</code> akan menyimpannya langsung ke Google Sheets.
+          </p>
+          <p id="sharedWaSessionBanner" class="text-xs text-brand-800">
+            Sesi WA Aktif: <strong id="bannerCsUsername">@nadia</strong> (Nadia Putri) • Nomor WA Bersama: <strong id="bannerSharedWa">+62 812-3456-7890</strong> • Fonnte: <strong id="bannerFonnteStatus">Belum diatur</strong>
+          </p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button id="openIncomingSimBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+          Simulasi WA Masuk
+        </button>
+        <button id="bannerSwitchCsBtn" type="button" class="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">
+          Ganti CS / WA
+        </button>
+        <button id="simulateSyncBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white hover:bg-brand-100/70 text-brand-800 border border-brand-200 text-xs font-semibold transition">
+          Simulasi Sync GS
+        </button>
+        <button id="resetDemoDataBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white/60 hover:bg-white text-slate-600 border border-slate-200 text-xs font-medium transition">
+          Reset Data Awal
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="space-y-6">
+      <!-- KPI Cards Grid -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+          <p class="text-xs font-medium text-slate-500">Total Lead Masuk</p>
+          <div class="mt-2 flex items-baseline justify-between">
+            <h3 id="kpiTotalLeads" class="text-2xl sm:text-3xl font-bold text-slate-900">0</h3>
+            <span id="kpiTotalPax" class="text-xs font-medium text-slate-500">0 pax</span>
+          </div>
+          <p class="mt-1.5 text-[11px] text-slate-400">Sesuai filter aktif</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+          <p class="text-xs font-medium text-slate-500">Belum Direspons</p>
+          <div class="mt-2 flex items-baseline justify-between">
+            <h3 id="kpiUnresponsive" class="text-2xl sm:text-3xl font-bold text-rose-600">0</h3>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-700">Prioritas</span>
+          </div>
+          <p class="mt-1.5 text-[11px] text-slate-400">Status Baru Masuk</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+          <p class="text-xs font-medium text-slate-500">Dalam Negosiasi</p>
+          <div class="mt-2 flex items-baseline justify-between">
+            <h3 id="kpiNegotiation" class="text-2xl sm:text-3xl font-bold text-amber-600">0</h3>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700">Aktif</span>
+          </div>
+          <p class="mt-1.5 text-[11px] text-slate-400">Itinerary &amp; Follow-up</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs col-span-2 sm:col-span-1">
+          <p class="text-xs font-medium text-slate-500">Closing &amp; Omzet</p>
+          <div class="mt-2 flex items-baseline justify-between gap-2">
+            <h3 id="kpiClosingCount" class="text-2xl sm:text-3xl font-bold text-emerald-600">0</h3>
+            <span id="kpiOmzet" class="text-xs sm:text-sm font-bold text-slate-900 truncate">Rp 0</span>
+          </div>
+          <p id="kpiDpCollected" class="mt-1.5 text-[11px] text-emerald-700 font-medium truncate">DP/Lunas: Rp 0</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs col-span-2 lg:col-span-1">
+          <p class="text-xs font-medium text-slate-500">Conversion Rate</p>
+          <div class="mt-2 flex items-baseline justify-between">
+            <h3 id="kpiConversion" class="text-2xl sm:text-3xl font-bold text-brand-700">0%</h3>
+            <span class="text-xs font-medium text-slate-500">Deal / Lead</span>
+          </div>
+          <p class="mt-1.5 text-[11px] text-slate-400">Efektivitas penutupan</p>
+        </div>
+      </div>
+
+      <!-- Pipeline Breakdown (Interactive Click-to-Filter) -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Pipeline Penjualan Tour</h2>
+            <p class="text-xs text-slate-500">Klik tahap pipeline untuk memfilter daftar lead berdasarkan status</p>
+          </div>
+          <button id="viewAllLeadsFromPipeline" type="button" class="text-xs font-semibold text-brand-700 hover:text-brand-800 self-start sm:self-auto">
+            Lihat Semua Lead &rarr;
+          </button>
+        </div>
+        <div id="pipelineCardsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+      </div>
+
+      <!-- Priority Panels: Follow-up Hari Ini & Lead Mengendap -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-brand-500"></span>
+              <h2 class="text-base font-bold text-slate-900">Follow-up Jatuh Tempo Hari Ini</h2>
+            </div>
+            <span id="badgeFollowupToday" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200">0</span>
+          </div>
+          <div id="todayFollowupList" class="space-y-2.5 flex-1"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+              <h2 class="text-base font-bold text-slate-900">Lead Mengendap (&gt;24 Jam)</h2>
+            </div>
+            <span id="badgeStaleLeads" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">0</span>
+          </div>
+          <div id="staleLeadsList" class="space-y-2.5 flex-1"></div>
+        </div>
+      </div>
+
+      <!-- Source Breakdown & CS Performance -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <div class="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+          <h2 class="text-base font-bold text-slate-900 mb-1">Sumber Lead (Channel)</h2>
+          <p class="text-xs text-slate-500 mb-4">Distribusi asal prospek &amp; tingkat closing</p>
+          <div id="sourceBreakdownContainer" class="space-y-3.5"></div>
+        </div>
+
+        <div class="lg:col-span-7 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+          <h2 class="text-base font-bold text-slate-900 mb-1">Performa Tim CS / Sales</h2>
+          <p class="text-xs text-slate-500 mb-4">Beban lead aktif, jumlah deal, dan nilai closing per agen</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <th class="py-2.5 pr-3">CS Agen</th>
+                  <th class="py-2.5 px-2 text-center">Lead</th>
+                  <th class="py-2.5 px-2 text-center">Closing</th>
+                  <th class="py-2.5 px-2 text-center">Conv.</th>
+                  <th class="py-2.5 pl-2 text-right">Omzet</th>
+                </tr>
+              </thead>
+              <tbody id="csPerformanceBody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: LEADS & PIPELINE ==================== -->
+    <section id="view-leads" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Daftar Lead &amp; Kesiapan Tour</h2>
+            <p id="leadsCountSummary" class="text-xs text-slate-500">Menampilkan 0 lead</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-500">Urutkan:</span>
+            <select id="sortLeadsSelect" class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none">
+              <option value="updated_desc">Update Terakhir</option>
+              <option value="tour_asc">Tanggal Tour Terdekat</option>
+              <option value="value_desc">Nilai Paket Tertinggi</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="leadsMobileCards" class="grid grid-cols-1 gap-3 md:hidden"></div>
+
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+                <th class="py-3 px-3 rounded-tl-xl">Tamu &amp; Kontak</th>
+                <th class="py-3 px-3">Paket / Destinasi</th>
+                <th class="py-3 px-3">Tgl Tour &amp; Pax</th>
+                <th class="py-3 px-3">Status Pipeline</th>
+                <th class="py-3 px-3">Pembayaran</th>
+                <th class="py-3 px-3">Kesiapan Ops</th>
+                <th class="py-3 px-3">CS</th>
+                <th class="py-3 px-3 rounded-tr-xl text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="leadsDesktopBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: FOLLOW-UP HARI INI ==================== -->
+    <section id="view-followup" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Agenda Follow-up &amp; Prioritas Kontak</h2>
+            <p class="text-xs text-slate-500">Fokus menghubungi prospek yang jatuh tempo hari ini atau sudah lama tidak ter-update</p>
+          </div>
+        </div>
+        <div id="followupTabContent" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: MASTER PAKET, CS & GS SCHEMA ==================== -->
+    <section id="view-master" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Master Paket &amp; Destinasi Tour</h2>
+              <p class="text-xs text-slate-500">Acuan harga estimasi per pax &amp; durasi paket</p>
+            </div>
+            <button id="quickAddPackageBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+              + Tambah Paket
+            </button>
+          </div>
+          <div id="masterPackagesList" class="space-y-2.5"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Tim CS &amp; Rotasi Lead</h2>
+              <p class="text-xs text-slate-500">Status ketersediaan CS &amp; target bulanan</p>
+            </div>
+          </div>
+          <div id="masterCsList" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Google Sheets & Apps Script Architecture Card -->
+      <div class="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Struktur Database Google Sheets &amp; Integrasi Apps Script</h2>
+            <p class="text-xs text-slate-500">Rancangan sheet utama &amp; webhook Fonnte agar dashboard dan riwayat chat berjalan otomatis</p>
+          </div>
+          <button id="copyGasSnippetBtn" type="button" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition self-start sm:self-auto">
+            Salin Contoh Kode GAS
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="font-mono text-xs font-bold text-brand-700 mb-1">1. Leads</div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              <code class="text-[11px]">lead_id, created_at, updated_at, nama_tamu, no_wa, asal_kota, paket_id, destinasi, tgl_tour, pax, sumber_lead, cs_name, status_pipeline, estimasi_nilai, status_bayar, tgl_followup, ops_pax, ops_armada, ops_jadwal</code>
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="font-mono text-xs font-bold text-brand-700 mb-1">2. Activity_Log</div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              <code class="text-[11px]">log_id, lead_id, timestamp, cs_name, sender_username, shared_wa_number, tipe_aksi, status_lama, status_baru, catatan, next_followup</code>
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="font-mono text-xs font-bold text-brand-700 mb-1">3. Users_CS &amp; Fonnte_Config</div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              <code class="text-[11px]">cs_id, username, nama_cs, no_wa, shared_wa_number, fonnte_token, auto_rotate, target_omzet</code>
+            </p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="font-mono text-xs font-bold text-brand-700 mb-1">4. Chat_Messages &amp; Master_Config</div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              <code class="text-[11px]">msg_id, lead_id, direction, sender_username, sender_name, shared_wa_number, message_text, status_wa, timestamp</code>
+            </p>
+          </div>
+        </div>
+
+        <pre id="gasCodePreview" class="bg-slate-900 text-slate-100 p-4 rounded-xl text-xs overflow-x-auto leading-relaxed"><code>// Contoh Code.gs di Google Apps Script + Webhook Fonnte
+function doGet() {
+  return HtmlService.createHtmlOutputFromFile('Index')
+    .setTitle('NusantaraFlow CRM')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const rawBody = e && e.postData && e.postData.contents ? e.postData.contents : '{}';
+    const payload = JSON.parse(rawBody);
+    // Payload Fonnte umum: { sender, message, name, device }
+    const senderPhone = String(payload.sender || '').trim();
+    const messageText = String(payload.message || '').trim();
+    const senderName = String(payload.name || senderPhone || 'Tamu WA').trim();
+    // Cari lead berdasarkan nomor WA; jika belum ada, buat lead baru + assign CS rotasi
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, sender: senderPhone, message: messageText }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function sendFonnteReply(token, targetPhone, messageText, senderUsername) {
+  const res = UrlFetchApp.fetch('https://api.fonnte.com/send', {
+    method: 'post',
+    headers: { Authorization: token },
+    payload: {
+      target: targetPhone,
+      message: messageText + '\n— @' + senderUsername
+    },
+    muteHttpExceptions: true
+  });
+  return JSON.parse(res.getContentText() || '{}');
+}</code></pre>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-2 py-1.5 flex items-center justify-around" aria-label="Navigasi Mobile">
+    <button data-nav="dashboard" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-brand-700 bg-brand-50/80 text-[11px] font-semibold flex-1">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+      </svg>
+      <span>Dashboard</span>
+    </button>
+    <button data-nav="leads" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 text-[11px] font-medium flex-1">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+      <span>Leads</span>
+    </button>
+    <button data-nav="followup" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 text-[11px] font-medium flex-1 relative">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      <span>Follow-up</span>
+      <span id="mobileFollowupBadge" class="absolute top-0.5 right-3 px-1.5 rounded-full text-[10px] font-bold bg-rose-500 text-white">0</span>
+    </button>
+    <button data-nav="master" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 text-[11px] font-medium flex-1">
+      <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582 4 8 4s8-1.79 8 4" />
+      </svg>
+      <span>Master &amp; GS</span>
+    </button>
+  </nav>
+
+  <!-- ==================== DRAWER: LEAD DETAIL, CHAT WA & FOLLOW-UP ==================== -->
+  <div id="leadDrawerBackdrop" class="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs hidden justify-end">
+    <div id="leadDrawerPanel" class="w-full max-w-xl bg-white h-full overflow-y-auto shadow-2xl flex flex-col justify-between">
+      <div class="p-5 sm:p-6 space-y-5">
+        <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <span id="drawerLeadId" class="font-mono text-xs font-semibold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md">LD-101</span>
+            <h3 id="drawerLeadName" class="text-lg font-bold text-slate-900 mt-1">Nama Tamu</h3>
+            <p id="drawerLeadContact" class="text-xs text-slate-500">0812... • Asal Kota</p>
+          </div>
+          <button id="closeLeadDrawerBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="updateLeadForm" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Status Pipeline</label>
+              <select id="drawerStatusSelect" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">CS Penanggung Jawab</label>
+              <select id="drawerCsSelect" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30"></select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Pax</label>
+              <input id="drawerPaxInput" type="number" min="1" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Estimasi Nilai (Rp)</label>
+              <input id="drawerValueInput" type="number" min="0" step="100000" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Status Pembayaran</label>
+              <select id="drawerPaymentSelect" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:outline-none">
+                <option value="Belum DP">Belum DP</option>
+                <option value="DP Masuk">DP Masuk</option>
+                <option value="Lunas">Lunas</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Perkiraan Tanggal Tour</label>
+              <input id="drawerTourDateInput" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Jadwal Follow-up Berikutnya</label>
+              <input id="drawerFollowupDateInput" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-800">Kesiapan Operasional Tour</span>
+              <span id="drawerOpsScore" class="text-xs font-semibold text-brand-700">0/3 Siap</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              <label class="flex items-center gap-2 bg-white p-2.5 rounded-lg border border-slate-200/70 cursor-pointer">
+                <input id="opsPaxCheck" type="checkbox" class="rounded text-brand-600 focus:ring-brand-500" />
+                <span class="font-medium text-slate-700">Data Pax Lengkap</span>
+              </label>
+              <label class="flex items-center gap-2 bg-white p-2.5 rounded-lg border border-slate-200/70 cursor-pointer">
+                <input id="opsArmadaCheck" type="checkbox" class="rounded text-brand-600 focus:ring-brand-500" />
+                <span class="font-medium text-slate-700">Armada/Kapal/Hotel</span>
+              </label>
+              <label class="flex items-center gap-2 bg-white p-2.5 rounded-lg border border-slate-200/70 cursor-pointer">
+                <input id="opsJadwalCheck" type="checkbox" class="rounded text-brand-600 focus:ring-brand-500" />
+                <span class="font-medium text-slate-700">Jadwal &amp; Guide</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Follow-up / Hasil Komunikasi</label>
+            <textarea id="drawerNoteInput" rows="2" placeholder="Contoh: Tamu minta revisi itinerary hari ke-2 dan konfirmasi jadwal kapal..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30"></textarea>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" id="cancelDrawerBtn" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-sm font-medium hover:bg-slate-50 transition">
+              Batal
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-xs transition">
+              Simpan Perubahan
+            </button>
+          </div>
+        </form>
+
+        <!-- Shared WhatsApp Chat & CS Attribution Thread -->
+        <div class="pt-4 border-t border-slate-100 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Chat WhatsApp Kantor (Multi-CS)</h4>
+              <p id="drawerSharedWaInfo" class="text-[11px] text-slate-500">Nomor WA Kantor: +62 812-3456-7890 • Login aktif: @nadia</p>
+            </div>
+            <a id="drawerExternalWaLink" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-semibold transition">
+              Buka di WhatsApp &rarr;
+            </a>
+          </div>
+
+          <div id="drawerChatThread" class="max-h-60 overflow-y-auto p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5"></div>
+
+          <form id="sendSharedWaForm" class="space-y-2">
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <span>Mengirim sebagai <strong id="chatSenderPreview" class="text-brand-700">@nadia (Nadia Putri)</strong></span>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="includeSignoffCheck" type="checkbox" checked class="rounded text-brand-600 focus:ring-brand-500" />
+                <span>Sertakan tag CS di WA</span>
+              </label>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="drawerChatInput" type="text" placeholder="Tulis balasan WA ke customer..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold shrink-0 transition">
+                Kirim WA
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Activity History Log -->
+        <div class="pt-4 border-t border-slate-100">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Riwayat Aktivitas &amp; Follow-up (Activity_Log)</h4>
+          <div id="drawerActivityList" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: LOGIN WA & GANTI CS ==================== -->
+  <div id="waLoginModal" class="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Login WA &amp; Atribusi CS</h3>
+          <p class="text-xs text-slate-500">Pilih atau masuk dengan username CS agar setiap chat dari 1 nomor WA kantor tercatat pengirimnya</p>
+        </div>
+        <button id="closeWaLoginBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-1.5">
+        <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pilih Cepat Akun CS Aktif</span>
+        <div id="quickCsSwitchList" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+      </div>
+
+      <form id="waLoginForm" class="space-y-3 pt-1 border-t border-slate-100">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Username CS *</label>
+          <input id="loginUsernameInput" name="username" type="text" required placeholder="contoh: nadia, dimas, salsa" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Tampilan CS *</label>
+          <input id="loginDisplayNameInput" name="display_name" type="text" required placeholder="contoh: Nadia Putri" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor WhatsApp Kantor *</label>
+          <input id="loginSharedWaInput" name="shared_wa" type="text" required placeholder="+62 812-3456-7890" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelWaLoginBtn" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-sm font-medium hover:bg-slate-50">
+            Batal
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-xs">
+            Masuk Sesi WA
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PENGATURAN FONNTE ==================== -->
+  <div id="fonnteSettingsModal" class="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Pengaturan Koneksi Fonnte</h3>
+          <p class="text-xs text-slate-500">Masukkan API Token Fonnte &amp; nomor WA kantor untuk webhook masuk dan balasan CRM</p>
+        </div>
+        <button id="closeFonnteSettingsBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="fonnteSettingsForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">API Token Fonnte *</label>
+          <div class="flex items-center gap-2">
+            <input id="fonnteTokenInput" type="password" required placeholder="Masukkan token API device Fonnte..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+            <button id="toggleFonnteTokenBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-semibold text-slate-700">
+              Lihat
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">Diambil dari dashboard Fonnte pada menu Device / Token.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor WA Kantor (Device) *</label>
+            <input id="fonnteOfficeWaInput" type="text" required placeholder="+62 812-3456-7890" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Label Device Fonnte</label>
+            <input id="fonnteDeviceLabelInput" type="text" placeholder="WA Kantor Utama Tour" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">URL Webhook Google Apps Script (`doPost`)</label>
+          <div class="flex items-center gap-2">
+            <input id="fonnteWebhookUrlInput" type="text" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono bg-slate-50 focus:bg-white focus:outline-none" />
+            <button id="copyWebhookUrlBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shrink-0">
+              Salin
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">Tempel URL Web App Google Apps Script ini ke kolom Webhook di Fonnte agar setiap WA masuk otomatis tercatat ke CRM.</p>
+        </div>
+
+        <label class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer text-xs">
+          <input id="fonnteAutoAssignCheck" type="checkbox" checked class="rounded text-brand-600 focus:ring-brand-500" />
+          <div>
+            <span class="font-semibold text-slate-800 block">Auto-Assign Lead Baru ke CS Aktif (Rotasi)</span>
+            <span class="text-slate-500">Saat ada WA masuk dari nomor baru, sistem otomatis menetapkan CS sesuai urutan rotasi aktif.</span>
+          </div>
+        </label>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <button id="testFonnteTokenBtn" type="button" class="px-3.5 py-2 rounded-xl border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-800 text-xs font-semibold transition">
+            Tes Koneksi Token
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="cancelFonnteSettingsBtn" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-sm font-medium hover:bg-slate-50">
+              Batal
+            </button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-xs">
+              Simpan Fonnte
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SIMULASI WA MASUK (FONNTE) ==================== -->
+  <div id="incomingSimModal" class="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Simulasi Pesan WA Masuk</h3>
+          <p class="text-xs text-slate-500">Uji alur otomatis ketika tamu mengirim chat ke nomor WA kantor via Fonnte</p>
+        </div>
+        <button id="closeIncomingSimBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="incomingSimForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor WA Pengirim (Tamu) *</label>
+          <input id="simSenderPhoneInput" type="text" required value="081234567801" placeholder="081234567899" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+          <p class="text-[11px] text-slate-400 mt-1">Gunakan nomor lead yang ada (mis. <code class="font-mono">081234567801</code>) untuk menambah chat, atau nomor baru untuk membuat lead otomatis.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Pengirim WA</label>
+          <input id="simSenderNameInput" type="text" placeholder="Contoh: Hendra / Tamu Baru" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Isi Pesan WA Masuk *</label>
+          <textarea id="simMessageInput" rows="3" required placeholder="Halo kak, boleh info harga paket tour untuk 3 orang bulan depan?" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelIncomingSimBtn" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-sm font-medium hover:bg-slate-50">
+            Batal
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-xs">
+            Kirim Simulasi ke CRM
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: TAMBAH LEAD BARU ==================== -->
+  <div id="newLeadModal" class="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Tambah Lead Tour Baru</h3>
+          <p class="text-xs text-slate-500">Catat prospek baru agar langsung masuk pipeline &amp; jadwal follow-up</p>
+        </div>
+        <button id="closeNewLeadModalBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="createLeadForm" class="space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Tamu *</label>
+            <input name="nama_tamu" type="text" required placeholder="Contoh: Rina Wijaya" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor WhatsApp *</label>
+            <input name="no_wa" type="text" required placeholder="081234567890" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Asal Kota / Negara</label>
+            <input name="asal_kota" type="text" placeholder="Jakarta" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/30" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Sumber Lead</label>
+            <select name="sumber_lead" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none">
+              <option value="WhatsApp">WhatsApp</option>
+              <option value="Web/Landing Page">Web/Landing Page</option>
+              <option value="Ads">Ads</option>
+              <option value="Referral">Referral</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Paket / Destinasi Diminati</label>
+          <select id="newLeadPackageSelect" name="paket_id" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none"></select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Pax</label>
+            <input id="newLeadPaxInput" name="pax" type="number" min="1" value="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Perkiraan Tgl Tour</label>
+            <input name="tgl_tour" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">CS Penanggung Jawab</label>
+            <select id="newLeadCsSelect" name="cs_name" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none"></select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Estimasi Nilai Paket (Rp)</label>
+            <input id="newLeadValueInput" name="estimasi_nilai" type="number" min="0" step="100000" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Jadwal Follow-up</label>
+            <input id="newLeadFollowupInput" name="tgl_followup" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Awal</label>
+          <textarea name="catatan" rows="2" placeholder="Minat open trip / private trip, request kamar keluarga, dll." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelNewLeadBtn" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-sm font-medium hover:bg-slate-50">
+            Batal
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-xs">
+            Simpan Lead
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GS ARCHITECTURE QUICK GUIDE ==================== -->
+  <div id="gsGuideModal" class="fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Panduan Singkat Deployment Google Sheets &amp; GAS</h3>
+          <p class="text-xs text-slate-500">Cara menghubungkan antarmuka CRM ini dengan database Google Sheets &amp; Fonnte</p>
+        </div>
+        <button id="closeGsGuideBtn" type="button" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <ol class="list-decimal list-inside space-y-2.5 text-sm text-slate-700 leading-relaxed">
+        <li>Buat Google Spreadsheet baru dengan tab <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs font-mono">Leads</code>, <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs font-mono">Activity_Log</code>, <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs font-mono">Users_CS</code>, dan <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs font-mono">Chat_Messages</code>.</li>
+        <li>Buka <strong>Extensions &rarr; Apps Script</strong>, salin kode HTML ini ke <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs font-mono">Index.html</code>, lalu pasang handler <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs font-mono">doPost(e)</code> dan <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs font-mono">sendFonnteReply(...)</code> di <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs font-mono">Code.gs</code>.</li>
+        <li>Deploy sebagai <strong>Web app</strong> (akses sesuai kebutuhan tim), lalu masukkan URL web app tersebut ke menu <strong>Fonnte</strong> sebagai URL webhook masuk.</li>
+        <li>Gunakan menu <strong>Login WA</strong> agar setiap balasan CS dari nomor WA kantor otomatis tercatat dengan identitas <code class="px-1.5 py-0.5 rounded bg-slate-100 text-xs font-mono">@username</code>.</li>
+      </ol>
+
+      <div class="flex justify-end pt-2">
+        <button id="closeGsGuideBtnBottom" type="button" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">
+          Mengerti
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PIPELINE_STAGES = [
+      { key: 'Baru Masuk', label: 'Baru Masuk', badgeClass: 'bg-rose-50 text-rose-700 border-rose-200', dotClass: 'bg-rose-500' },
+      { key: 'Kirim Itinerary/Penawaran', label: 'Kirim Itinerary', badgeClass: 'bg-sky-50 text-sky-700 border-sky-200', dotClass: 'bg-sky-500' },
+      { key: 'Follow-up', label: 'Follow-up', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200', dotClass: 'bg-amber-500' },
+      { key: 'DP/Closing', label: 'DP / Closing', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200', dotClass: 'bg-emerald-500' },
+      { key: 'Selesai/Batal', label: 'Selesai / Batal', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200', dotClass: 'bg-slate-400' }
+    ];
+
+    const STORAGE_KEY = 'nusantaraflow_tour_crm_v1';
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now - offset).toISOString().slice(0, 10);
+    }
+
+    function addDaysISO(days) {
+      const now = new Date();
+      now.setDate(now.getDate() + days);
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now - offset).toISOString().slice(0, 10);
+    }
+
+    function hoursAgoISO(hours) {
+      return new Date(Date.now() - hours * 3600 * 1000).toISOString();
+    }
+
+    function createInitialState() {
+      const today = getTodayISO();
+      return {
+        session: {
+          username: 'nadia',
+          displayName: 'Nadia Putri',
+          sharedWaNumber: '+62 812-3456-7890',
+          loggedInAt: hoursAgoISO(2)
+        },
+        fonnte: {
+          token: '',
+          officeWa: '+62 812-3456-7890',
+          deviceLabel: 'WA Kantor Utama Tour',
+          webhookUrl: 'https://script.google.com/macros/s/CONTOH_DEPLOYMENT_ID/exec',
+          autoAssignRotation: true,
+          rotationIndex: 0,
+          verified: false
+        },
+        packages: [
+          { id: 'PKG-RA4D', name: 'Raja Ampat 4D3N Piaynemo & Wayag', destination: 'Raja Ampat', duration: '4 Hari 3 Malam', pricePerPax: 6800000, active: true },
+          { id: 'PKG-BN3D', name: 'Bunaken & Minahasa Highland 3D2N', destination: 'Bunaken & Minahasa', duration: '3 Hari 2 Malam', pricePerPax: 3400000, active: true },
+          { id: 'PKG-LB3D', name: 'Labuan Bajo Phinisi Open/Private 3D2N', destination: 'Labuan Bajo', duration: '3 Hari 2 Malam', pricePerPax: 4200000, active: true },
+          { id: 'PKG-PIC2D', name: 'Private Island Camping & Snorkeling 2D1N', destination: 'Private Island Camping', duration: '2 Hari 1 Malam', pricePerPax: 2150000, active: true }
+        ],
+        csList: [
+          { id: 'CS-01', username: 'nadia', name: 'Nadia Putri', wa: '0812-8800-1101', activeRotation: true, targetOmzet: 85000000 },
+          { id: 'CS-02', username: 'dimas', name: 'Dimas Pratama', wa: '0813-8800-1102', activeRotation: true, targetOmzet: 75000000 },
+          { id: 'CS-03', username: 'salsa', name: 'Salsa Maharani', wa: '0852-8800-1103', activeRotation: true, targetOmzet: 70000000 }
+        ],
+        leads: [
+          {
+            id: 'LD-101',
+            createdAt: hoursAgoISO(6),
+            updatedAt: hoursAgoISO(6),
+            nama_tamu: 'Budi Santoso',
+            no_wa: '081234567801',
+            asal_kota: 'Jakarta',
+            paket_id: 'PKG-RA4D',
+            destinasi: 'Raja Ampat',
+            tgl_tour: addDaysISO(21),
+            pax: 4,
+            sumber_lead: 'WhatsApp',
+            cs_name: 'Nadia Putri',
+            status_pipeline: 'Baru Masuk',
+            estimasi_nilai: 27200000,
+            status_bayar: 'Belum DP',
+            tgl_followup: today,
+            ops: { pax: false, armada: false, jadwal: false }
+          },
+          {
+            id: 'LD-102',
+            createdAt: hoursAgoISO(38),
+            updatedAt: hoursAgoISO(36),
+            nama_tamu: 'Ayu Lestari',
+            no_wa: '081198765402',
+            asal_kota: 'Surabaya',
+            paket_id: 'PKG-LB3D',
+            destinasi: 'Labuan Bajo',
+            tgl_tour: addDaysISO(14),
+            pax: 2,
+            sumber_lead: 'Ads',
+            cs_name: 'Dimas Pratama',
+            status_pipeline: 'Kirim Itinerary/Penawaran',
+            estimasi_nilai: 8400000,
+            status_bayar: 'Belum DP',
+            tgl_followup: today,
+            ops: { pax: false, armada: false, jadwal: false }
+          },
+          {
+            id: 'LD-103',
+            createdAt: hoursAgoISO(72),
+            updatedAt: hoursAgoISO(12),
+            nama_tamu: 'Hendra Gunawan',
+            no_wa: '085678901203',
+            asal_kota: 'Bandung',
+            paket_id: 'PKG-BN3D',
+            destinasi: 'Bunaken & Minahasa',
+            tgl_tour: addDaysISO(9),
+            pax: 6,
+            sumber_lead: 'Web/Landing Page',
+            cs_name: 'Salsa Maharani',
+            status_pipeline: 'DP/Closing',
+            estimasi_nilai: 20400000,
+            status_bayar: 'DP Masuk',
+            tgl_followup: addDaysISO(3),
+            ops: { pax: true, armada: true, jadwal: false }
+          },
+          {
+            id: 'LD-104',
+            createdAt: hoursAgoISO(96),
+            updatedAt: hoursAgoISO(28),
+            nama_tamu: 'Clara Wijaya',
+            no_wa: '081802345604',
+            asal_kota: 'Medan',
+            paket_id: 'PKG-PIC2D',
+            destinasi: 'Private Island Camping',
+            tgl_tour: addDaysISO(12),
+            pax: 5,
+            sumber_lead: 'Referral',
+            cs_name: 'Nadia Putri',
+            status_pipeline: 'Follow-up',
+            estimasi_nilai: 10750000,
+            status_bayar: 'Belum DP',
+            tgl_followup: today,
+            ops: { pax: false, armada: false, jadwal: false }
+          },
+          {
+            id: 'LD-105',
+            createdAt: hoursAgoISO(120),
+            updatedAt: hoursAgoISO(5),
+            nama_tamu: 'Rizky Ramadhan',
+            no_wa: '082144556605',
+            asal_kota: 'Makassar',
+            paket_id: 'PKG-RA4D',
+            destinasi: 'Raja Ampat',
+            tgl_tour: addDaysISO(6),
+            pax: 3,
+            sumber_lead: 'WhatsApp',
+            cs_name: 'Dimas Pratama',
+            status_pipeline: 'DP/Closing',
+            estimasi_nilai: 20400000,
+            status_bayar: 'Lunas',
+            tgl_followup: addDaysISO(2),
+            ops: { pax: true, armada: true, jadwal: true }
+          },
+          {
+            id: 'LD-106',
+            createdAt: hoursAgoISO(4),
+            updatedAt: hoursAgoISO(4),
+            nama_tamu: 'Dewi Anggraini',
+            no_wa: '081355667706',
+            asal_kota: 'Yogyakarta',
+            paket_id: 'PKG-PIC2D',
+            destinasi: 'Private Island Camping',
+            tgl_tour: addDaysISO(18),
+            pax: 2,
+            sumber_lead: 'Web/Landing Page',
+            cs_name: 'Salsa Maharani',
+            status_pipeline: 'Baru Masuk',
+            estimasi_nilai: 4300000,
+            status_bayar: 'Belum DP',
+            tgl_followup: today,
+            ops: { pax: false, armada: false, jadwal: false }
+          },
+          {
+            id: 'LD-107',
+            createdAt: hoursAgoISO(150),
+            updatedAt: hoursAgoISO(30),
+            nama_tamu: 'Fajar Nugroho',
+            no_wa: '087899001107',
+            asal_kota: 'Semarang',
+            paket_id: 'PKG-LB3D',
+            destinasi: 'Labuan Bajo',
+            tgl_tour: addDaysISO(25),
+            pax: 4,
+            sumber_lead: 'Ads',
+            cs_name: 'Nadia Putri',
+            status_pipeline: 'Follow-up',
+            estimasi_nilai: 16800000,
+            status_bayar: 'Belum DP',
+            tgl_followup: addDaysISO(1),
+            ops: { pax: false, armada: false, jadwal: false }
+          },
+          {
+            id: 'LD-108',
+            createdAt: hoursAgoISO(200),
+            updatedAt: hoursAgoISO(48),
+            nama_tamu: 'Maya Kusuma',
+            no_wa: '081911223308',
+            asal_kota: 'Bali',
+            paket_id: 'PKG-BN3D',
+            destinasi: 'Bunaken & Minahasa',
+            tgl_tour: addDaysISO(30),
+            pax: 2,
+            sumber_lead: 'WhatsApp',
+            cs_name: 'Dimas Pratama',
+            status_pipeline: 'Selesai/Batal',
+            estimasi_nilai: 6800000,
+            status_bayar: 'Belum DP',
+            tgl_followup: '',
+            ops: { pax: false, armada: false, jadwal: false }
+          }
+        ],
+        logs: [
+          { id: 'LOG-1', leadId: 'LD-101', timestamp: hoursAgoISO(6), cs: 'Nadia Putri', note: 'Lead masuk dari chat WA menanyakan jadwal trip Raja Ampat 4 pax.', nextFollowup: today },
+          { id: 'LOG-2', leadId: 'LD-102', timestamp: hoursAgoISO(36), cs: 'Dimas Pratama', note: 'Itinerary Phinisi 3D2N sudah dikirim via WA, menunggu diskusi keluarga.', nextFollowup: today },
+          { id: 'LOG-3', leadId: 'LD-103', timestamp: hoursAgoISO(12), cs: 'Salsa Maharani', note: 'DP 50% sudah masuk, data KTP/paspor 6 peserta sedang dilengkapi.', nextFollowup: addDaysISO(3) },
+          { id: 'LOG-4', leadId: 'LD-104', timestamp: hoursAgoISO(28), cs: 'Nadia Putri', note: 'Tamu menanyakan opsi tenda keluarga di Private Island Camping.', nextFollowup: today },
+          { id: 'LOG-5', leadId: 'LD-105', timestamp: hoursAgoISO(5), cs: 'Dimas Pratama', note: 'Pelunasan diterima, boat & guide lokal sudah dikonfirmasi.', nextFollowup: addDaysISO(2) }
+        ],
+        chats: [
+          {
+            id: 'MSG-1',
+            leadId: 'LD-101',
+            direction: 'in',
+            senderUsername: 'budi_tamu',
+            senderName: 'Budi Santoso',
+            sharedWaNumber: '+62 812-3456-7890',
+            text: 'Halo kak, untuk paket Raja Ampat 4D3N berangkat bulan depan masih tersedia untuk 4 orang?',
+            statusWa: 'Diterima (Fonnte)',
+            timestamp: hoursAgoISO(6.2)
+          },
+          {
+            id: 'MSG-2',
+            leadId: 'LD-101',
+            direction: 'out',
+            senderUsername: 'nadia',
+            senderName: 'Nadia Putri',
+            sharedWaNumber: '+62 812-3456-7890',
+            text: 'Halo Pak Budi, masih tersedia kak. Saya kirimkan detail itinerary & rincian harga 4 pax ya.',
+            statusWa: 'Terkirim',
+            timestamp: hoursAgoISO(6.0)
+          },
+          {
+            id: 'MSG-3',
+            leadId: 'LD-102',
+            direction: 'in',
+            senderUsername: 'ayu_tamu',
+            senderName: 'Ayu Lestari',
+            sharedWaNumber: '+62 812-3456-7890',
+            text: 'Kak, kalau Phinisi 3D2N kabin private untuk 2 orang berapa totalnya?',
+            statusWa: 'Diterima (Fonnte)',
+            timestamp: hoursAgoISO(37)
+          },
+          {
+            id: 'MSG-4',
+            leadId: 'LD-102',
+            direction: 'out',
+            senderUsername: 'dimas',
+            senderName: 'Dimas Pratama',
+            sharedWaNumber: '+62 812-3456-7890',
+            text: 'Siap Bu Ayu, estimasi total Rp 8.400.000 sudah termasuk antar-jemput bandara Labuan Bajo.',
+            statusWa: 'Terkirim',
+            timestamp: hoursAgoISO(36)
+          },
+          {
+            id: 'MSG-5',
+            leadId: 'LD-103',
+            direction: 'out',
+            senderUsername: 'salsa',
+            senderName: 'Salsa Maharani',
+            sharedWaNumber: '+62 812-3456-7890',
+            text: 'Terima kasih Pak Hendra, DP sudah kami catat. Mohon kirim foto KTP 6 peserta di sini ya.',
+            statusWa: 'Terkirim',
+            timestamp: hoursAgoISO(12)
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          const initial = createInitialState();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+          return initial;
+        }
+        const parsed = JSON.parse(raw);
+        const fallback = createInitialState();
+        if (!parsed.session) parsed.session = fallback.session;
+        if (!parsed.fonnte) parsed.fonnte = fallback.fonnte;
+        if (!Array.isArray(parsed.chats)) parsed.chats = fallback.chats;
+        return parsed;
+      } catch (err) {
+        return createInitialState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.error('Gagal menyimpan state lokal:', err);
+      }
+    }
+
+    let appState = loadState();
+    let activeTab = 'dashboard';
+    let activeDrawerLeadId = null;
+
+    const filters = {
+      search: '',
+      period: '30days',
+      cs: 'all',
+      status: 'all',
+      sort: 'updated_desc'
+    };
+
+    function formatIDR(amount) {
+      return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        maximumFractionDigits: 0
+      }).format(Number(amount || 0));
+    }
+
+    function formatShortDate(dateStr) {
+      if (!dateStr) return '-';
+      const d = new Date(dateStr + (dateStr.length === 10 ? 'T00:00:00' : ''));
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function formatRelativeHours(isoStr) {
+      if (!isoStr) return '-';
+      const diffMs = Date.now() - new Date(isoStr).getTime();
+      const hrs = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60)));
+      if (hrs < 1) return 'Baru saja';
+      if (hrs < 24) return `${hrs} jam lalu`;
+      const days = Math.floor(hrs / 24);
+      return `${days} hari lalu (${hrs}j)`;
+    }
+
+    function getHoursSince(isoStr) {
+      if (!isoStr) return 0;
+      return (Date.now() - new Date(isoStr).getTime()) / (1000 * 60 * 60);
+    }
+
+    function getStageMeta(stageKey) {
+      return PIPELINE_STAGES.find((s) => s.key === stageKey) || PIPELINE_STAGES[0];
+    }
+
+    function normalizeWaPhone(rawPhone) {
+      const digits = String(rawPhone || '').replace(/\D+/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('0')) return '62' + digits.slice(1);
+      return digits;
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      const text = document.getElementById('toastMessage');
+      text.textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 2800);
+    }
+
+    function getFilteredLeads() {
+      const now = Date.now();
+      const q = filters.search.trim().toLowerCase();
+
+      return appState.leads.filter((lead) => {
+        if (filters.cs !== 'all' && lead.cs_name !== filters.cs) return false;
+        if (filters.status !== 'all' && lead.status_pipeline !== filters.status) return false;
+
+        if (filters.period !== 'all') {
+          const createdMs = new Date(lead.createdAt).getTime();
+          const diffDays = (now - createdMs) / (1000 * 60 * 60 * 24);
+          if (filters.period === 'today' && diffDays > 1.1) return false;
+          if (filters.period === '7days' && diffDays > 7) return false;
+          if (filters.period === '30days' && diffDays > 30) return false;
+        }
+
+        if (q) {
+          const haystack = [
+            lead.id,
+            lead.nama_tamu,
+            lead.no_wa,
+            lead.asal_kota,
+            lead.destinasi,
+            lead.cs_name,
+            lead.status_pipeline
+          ]
+            .join(' ')
+            .toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+
+        return true;
+      });
+    }
+
+    function getSortedLeads(list) {
+      const copy = [...list];
+      if (filters.sort === 'tour_asc') {
+        copy.sort((a, b) => (a.tgl_tour || '9999-12-31').localeCompare(b.tgl_tour || '9999-12-31'));
+      } else if (filters.sort === 'value_desc') {
+        copy.sort((a, b) => Number(b.estimasi_nilai || 0) - Number(a.estimasi_nilai || 0));
+      } else {
+        copy.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+      }
+      return copy;
+    }
+
+    function populateFilterDropdowns() {
+      const csFilter = document.getElementById('filterCs');
+      const statusFilter = document.getElementById('filterStatus');
+      const drawerCs = document.getElementById('drawerCsSelect');
+      const drawerStatus = document.getElementById('drawerStatusSelect');
+      const newLeadCs = document.getElementById('newLeadCsSelect');
+      const newLeadPkg = document.getElementById('newLeadPackageSelect');
+
+      const prevCs = csFilter.value || 'all';
+      const prevStatus = statusFilter.value || 'all';
+
+      csFilter.innerHTML = `<option value="all">Semua CS</option>` + appState.csList.map((c) => `<option value="${c.name}">${c.name}</option>`).join('');
+      csFilter.value = prevCs;
+
+      statusFilter.innerHTML = `<option value="all">Semua Status</option>` + PIPELINE_STAGES.map((s) => `<option value="${s.key}">${s.label}</option>`).join('');
+      statusFilter.value = prevStatus;
+
+      drawerCs.innerHTML = appState.csList.map((c) => `<option value="${c.name}">${c.name}</option>`).join('');
+      drawerStatus.innerHTML = PIPELINE_STAGES.map((s) => `<option value="${s.key}">${s.label}</option>`).join('');
+
+      newLeadCs.innerHTML = appState.csList.map((c) => `<option value="${c.name}">${c.name}</option>`).join('');
+      newLeadPkg.innerHTML = appState.packages.map((p) => `<option value="${p.id}" data-price="${p.pricePerPax}">${p.name} (${formatIDR(p.pricePerPax)}/pax)</option>`).join('');
+
+      syncNewLeadEstimate();
+    }
+
+    function renderAll() {
+      const filtered = getFilteredLeads();
+      const sorted = getSortedLeads(filtered);
+      const today = getTodayISO();
+
+      const todayFollowups = appState.leads.filter(
+        (l) => l.status_pipeline !== 'Selesai/Batal' && l.tgl_followup === today
+      );
+      const staleLeads = appState.leads.filter(
+        (l) => !['DP/Closing', 'Selesai/Batal'].includes(l.status_pipeline) && getHoursSince(l.updatedAt) >= 24
+      );
+
+      const sess = appState.session || { username: 'nadia', displayName: 'Nadia Putri', sharedWaNumber: '+62 812-3456-7890' };
+      const fonnteCfg = appState.fonnte || { token: '', officeWa: sess.sharedWaNumber, verified: false };
+      const cleanHandle = '@' + String(sess.username || 'cs').replace(/^@+/, '').toLowerCase();
+      const hasToken = Boolean(String(fonnteCfg.token || '').trim());
+
+      document.getElementById('headerActiveCsLabel').textContent = `${cleanHandle} • WA`;
+      document.getElementById('bannerCsUsername').textContent = cleanHandle;
+      document.getElementById('bannerSharedWa').textContent = fonnteCfg.officeWa || sess.sharedWaNumber;
+      document.getElementById('bannerFonnteStatus').textContent = hasToken
+        ? (fonnteCfg.verified ? 'Terhubung (Token Aktif)' : 'Token Tersimpan')
+        : 'Belum diatur';
+
+      const dotEl = document.getElementById('headerFonnteDot');
+      dotEl.className = `w-2 h-2 rounded-full shrink-0 ${
+        hasToken ? (fonnteCfg.verified ? 'bg-emerald-500' : 'bg-sky-500') : 'bg-amber-400'
+      }`;
+
+      const urgentCount = todayFollowups.length + staleLeads.length;
+      document.getElementById('navFollowupCount').textContent = urgentCount;
+      document.getElementById('mobileFollowupBadge').textContent = urgentCount;
+      document.getElementById('badgeFollowupToday').textContent = todayFollowups.length;
+      document.getElementById('badgeStaleLeads').textContent = staleLeads.length;
+
+      renderDashboard(filtered, todayFollowups, staleLeads);
+      renderLeadsView(sorted);
+      renderFollowupTab(todayFollowups, staleLeads);
+      renderMasterView();
+    }
+
+    function renderDashboard(filteredLeads, todayFollowups, staleLeads) {
+      const totalLeads = filteredLeads.length;
+      const totalPax = filteredLeads.reduce((acc, l) => acc + Number(l.pax || 0), 0);
+      const unresponsiveCount = filteredLeads.filter((l) => l.status_pipeline === 'Baru Masuk').length;
+      const negotiationCount = filteredLeads.filter((l) => ['Kirim Itinerary/Penawaran', 'Follow-up'].includes(l.status_pipeline)).length;
+      const closingLeads = filteredLeads.filter((l) => l.status_pipeline === 'DP/Closing');
+      const closingCount = closingLeads.length;
+
+      const omzet = closingLeads.reduce((acc, l) => acc + Number(l.estimasi_nilai || 0), 0);
+      const dpCollected = closingLeads.reduce((acc, l) => {
+        if (l.status_bayar === 'Lunas') return acc + Number(l.estimasi_nilai || 0);
+        if (l.status_bayar === 'DP Masuk') return acc + Math.round(Number(l.estimasi_nilai || 0) * 0.5);
+        return acc;
+      }, 0);
+
+      const convRate = totalLeads > 0 ? ((closingCount / totalLeads) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('kpiTotalLeads').textContent = totalLeads;
+      document.getElementById('kpiTotalPax').textContent = `${totalPax} pax`;
+      document.getElementById('kpiUnresponsive').textContent = unresponsiveCount;
+      document.getElementById('kpiNegotiation').textContent = negotiationCount;
+      document.getElementById('kpiClosingCount').textContent = closingCount;
+      document.getElementById('kpiOmzet').textContent = formatIDR(omzet);
+      document.getElementById('kpiDpCollected').textContent = `DP/Lunas estimasi: ${formatIDR(dpCollected)}`;
+      document.getElementById('kpiConversion').textContent = `${convRate}%`;
+
+      const pipelineGrid = document.getElementById('pipelineCardsGrid');
+      pipelineGrid.innerHTML = PIPELINE_STAGES.map((stage) => {
+        const items = filteredLeads.filter((l) => l.status_pipeline === stage.key);
+        const stageSum = items.reduce((a, b) => a + Number(b.estimasi_nilai || 0), 0);
+        const isSelected = filters.status === stage.key;
+
+        return `
+          <button type="button" data-pipeline-filter="${stage.key}" class="text-left p-3.5 rounded-xl border transition-all ${
+            isSelected
+              ? 'border-brand-600 bg-brand-50/70 ring-2 ring-brand-500/20'
+              : 'border-slate-200/80 bg-slate-50/60 hover:bg-white hover:border-slate-300'
+          }">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                <span class="w-2 h-2 rounded-full ${stage.dotClass}"></span>
+                ${stage.label}
+              </span>
+              <span class="text-sm font-bold text-slate-900">${items.length}</span>
+            </div>
+            <p class="mt-2 text-xs font-medium text-slate-500 truncate">${formatIDR(stageSum)}</p>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('[data-pipeline-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const clickedStage = btn.getAttribute('data-pipeline-filter');
+          filters.status = filters.status === clickedStage ? 'all' : clickedStage;
+          document.getElementById('filterStatus').value = filters.status;
+          renderAll();
+        });
+      });
+
+      const todayListEl = document.getElementById('todayFollowupList');
+      if (todayFollowups.length === 0) {
+        todayListEl.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 text-center text-xs text-slate-500">Tidak ada jadwal follow-up jatuh tempo hari ini.</div>`;
+      } else {
+        todayListEl.innerHTML = todayFollowups.slice(0, 4).map((lead) => renderPriorityLeadRow(lead, 'Jatuh Tempo Hari Ini', 'bg-brand-50 text-brand-700')).join('');
+      }
+
+      const staleListEl = document.getElementById('staleLeadsList');
+      if (staleLeads.length === 0) {
+        staleListEl.innerHTML = `<div class="p-4 rounded-xl bg-slate-50 text-center text-xs text-slate-500">Aman! Semua lead aktif ter-update dalam 24 jam terakhir.</div>`;
+      } else {
+        staleListEl.innerHTML = staleLeads.slice(0, 4).map((lead) => renderPriorityLeadRow(lead, formatRelativeHours(lead.updatedAt), 'bg-amber-50 text-amber-700')).join('');
+      }
+
+      const sources = ['WhatsApp', 'Web/Landing Page', 'Ads', 'Referral'];
+      const sourceContainer = document.getElementById('sourceBreakdownContainer');
+      sourceContainer.innerHTML = sources.map((src) => {
+        const srcLeads = filteredLeads.filter((l) => l.sumber_lead === src);
+        const srcDeals = srcLeads.filter((l) => l.status_pipeline === 'DP/Closing').length;
+        const pct = totalLeads > 0 ? Math.round((srcLeads.length / totalLeads) * 100) : 0;
+
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-semibold text-slate-700">${src}</span>
+              <span class="text-slate-500">${srcLeads.length} lead (${pct}%) • <strong class="text-emerald-700">${srcDeals} deal</strong></span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full rounded-full bg-brand-600 transition-all" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const csBody = document.getElementById('csPerformanceBody');
+      csBody.innerHTML = appState.csList.map((cs) => {
+        const csLeads = filteredLeads.filter((l) => l.cs_name === cs.name);
+        const csDeals = csLeads.filter((l) => l.status_pipeline === 'DP/Closing');
+        const csOmzet = csDeals.reduce((a, b) => a + Number(b.estimasi_nilai || 0), 0);
+        const csConv = csLeads.length > 0 ? Math.round((csDeals.length / csLeads.length) * 100) : 0;
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 pr-3">
+              <div class="font-semibold text-slate-900">${cs.name}</div>
+              <div class="text-[11px] text-slate-400">@${cs.username || cs.name.split(' ')[0].toLowerCase()} • ${cs.wa}</div>
+            </td>
+            <td class="py-3 px-2 text-center font-semibold text-slate-700">${csLeads.length}</td>
+            <td class="py-3 px-2 text-center font-semibold text-emerald-700">${csDeals.length}</td>
+            <td class="py-3 px-2 text-center text-xs font-medium text-slate-600">${csConv}%</td>
+            <td class="py-3 pl-2 text-right font-semibold text-slate-900">${formatIDR(csOmzet)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderPriorityLeadRow(lead, tagText, tagClass) {
+      return `
+        <div class="p-3 rounded-xl border border-slate-200/80 hover:border-brand-300 bg-slate-50/50 hover:bg-white transition flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-semibold text-sm text-slate-900 truncate">${lead.nama_tamu}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${tagClass}">${tagText}</span>
+            </div>
+            <p class="text-xs text-slate-500 truncate mt-0.5">${lead.destinasi} • ${lead.pax} pax • CS: ${lead.cs_name}</p>
+          </div>
+          <button type="button" onclick="openLeadDrawer('${lead.id}')" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-brand-500 hover:text-brand-700 text-xs font-semibold text-slate-700 shrink-0 transition">
+            Follow-up
+          </button>
+        </div>
+      `;
+    }
+
+    function renderLeadsView(sortedLeads) {
+      document.getElementById('leadsCountSummary').textContent = `Menampilkan ${sortedLeads.length} lead dari ${appState.leads.length} total data`;
+
+      const mobileCards = document.getElementById('leadsMobileCards');
+      const desktopBody = document.getElementById('leadsDesktopBody');
+
+      if (sortedLeads.length === 0) {
+        const emptyHtml = `<div class="p-8 text-center text-sm text-slate-500">Tidak ada lead yang cocok dengan filter saat ini.</div>`;
+        mobileCards.innerHTML = emptyHtml;
+        desktopBody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-sm text-slate-500">Tidak ada lead yang cocok dengan filter saat ini.</td></tr>`;
+        return;
+      }
+
+      mobileCards.innerHTML = sortedLeads.map((lead) => {
+        const stage = getStageMeta(lead.status_pipeline);
+        const opsCount = [lead.ops?.pax, lead.ops?.armada, lead.ops?.jadwal].filter(Boolean).length;
+        return `
+          <div class="p-4 rounded-xl border border-slate-200/80 bg-slate-50/40 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-[11px] text-slate-400">${lead.id}</span>
+                  <span class="font-bold text-slate-900 text-sm">${lead.nama_tamu}</span>
+                </div>
+                <p class="text-xs text-slate-500">${lead.no_wa} • ${lead.asal_kota || '-'}</p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${stage.badgeClass}">${stage.label}</span>
+            </div>
+
+            <div class="text-xs text-slate-700 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span class="font-semibold">${lead.destinasi}</span>
+              <span>• ${lead.pax} pax</span>
+              <span>• Tour: ${formatShortDate(lead.tgl_tour)}</span>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-slate-200/60 text-xs">
+              <div>
+                <span class="font-bold text-slate-900">${formatIDR(lead.estimasi_nilai)}</span>
+                <span class="text-slate-400"> • ${lead.status_bayar} • Ops ${opsCount}/3</span>
+              </div>
+              <button type="button" onclick="openLeadDrawer('${lead.id}')" class="px-3 py-1.5 rounded-lg bg-brand-600 text-white font-semibold">
+                Detail
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      desktopBody.innerHTML = sortedLeads.map((lead) => {
+        const stage = getStageMeta(lead.status_pipeline);
+        const opsCount = [lead.ops?.pax, lead.ops?.armada, lead.ops?.jadwal].filter(Boolean).length;
+        const lastOutMsg = [...(appState.chats || [])]
+          .filter((m) => m.leadId === lead.id && m.direction === 'out')
+          .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0];
+        const payBadge =
+          lead.status_bayar === 'Lunas'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : lead.status_bayar === 'DP Masuk'
+            ? 'bg-teal-50 text-teal-700 border-teal-200'
+            : 'bg-slate-100 text-slate-600 border-slate-200';
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition">
+            <td class="py-3 px-3">
+              <div class="font-semibold text-slate-900">${lead.nama_tamu}</div>
+              <div class="text-xs text-slate-500">${lead.no_wa} • ${lead.asal_kota || '-'}</div>
+              ${lastOutMsg ? `<div class="text-[10px] font-medium text-brand-700 mt-0.5">Chat terakhir: @${lastOutMsg.senderUsername}</div>` : ''}
+            </td>
+            <td class="py-3 px-3">
+              <div class="font-medium text-slate-800">${lead.destinasi}</div>
+              <div class="text-[11px] text-slate-400">${lead.sumber_lead}</div>
+            </td>
+            <td class="py-3 px-3 text-xs">
+              <div class="font-medium text-slate-800">${formatShortDate(lead.tgl_tour)}</div>
+              <div class="text-slate-500">${lead.pax} pax • ${formatIDR(lead.estimasi_nilai)}</div>
+            </td>
+            <td class="py-3 px-3">
+              <select onchange="quickUpdateStatus('${lead.id}', this.value)" class="px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer focus:outline-none ${stage.badgeClass}">
+                ${PIPELINE_STAGES.map((s) => `<option value="${s.key}" ${s.key === lead.status_pipeline ? 'selected' : ''}>${s.label}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-3 px-3">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${payBadge}">${lead.status_bayar}</span>
+            </td>
+            <td class="py-3 px-3 text-xs">
+              <span class="font-semibold ${opsCount === 3 ? 'text-emerald-700' : 'text-slate-600'}">${opsCount}/3 Siap</span>
+            </td>
+            <td class="py-3 px-3 text-xs font-medium text-slate-700">${lead.cs_name}</td>
+            <td class="py-3 px-3 text-right">
+              <button type="button" onclick="openLeadDrawer('${lead.id}')" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-brand-500 hover:text-brand-700 text-xs font-semibold text-slate-700 transition">
+                Kelola
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderFollowupTab(todayFollowups, staleLeads) {
+      const container = document.getElementById('followupTabContent');
+      const combined = [
+        ...todayFollowups.map((l) => ({ lead: l, badge: 'Jatuh Tempo Hari Ini', badgeClass: 'bg-brand-50 text-brand-700 border-brand-200' })),
+        ...staleLeads
+          .filter((sl) => !todayFollowups.some((tf) => tf.id === sl.id))
+          .map((l) => ({ lead: l, badge: `Mengendap (${formatRelativeHours(l.updatedAt)})`, badgeClass: 'bg-amber-50 text-amber-700 border-amber-200' }))
+      ];
+
+      if (combined.length === 0) {
+        container.innerHTML = `<div class="col-span-full p-8 text-center text-sm text-slate-500">Semua follow-up prioritas sudah tertangani.</div>`;
+        return;
+      }
+
+      container.innerHTML = combined.map(({ lead, badge, badgeClass }) => `
+        <div class="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 flex flex-col justify-between gap-3">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass}">${badge}</span>
+              <span class="text-xs font-medium text-slate-500">CS: ${lead.cs_name}</span>
+            </div>
+            <h3 class="font-bold text-slate-900 text-base">${lead.nama_tamu}</h3>
+            <p class="text-xs text-slate-600">${lead.no_wa} • ${lead.destinasi} (${lead.pax} pax)</p>
+            <p class="text-xs font-semibold text-slate-800">${formatIDR(lead.estimasi_nilai)}</p>
+          </div>
+          <button type="button" onclick="openLeadDrawer('${lead.id}')" class="w-full py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">
+            Catat Hasil Follow-up
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderMasterView() {
+      const pkgList = document.getElementById('masterPackagesList');
+      pkgList.innerHTML = appState.packages.map((pkg) => `
+        <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 flex items-center justify-between gap-3">
+          <div>
+            <div class="font-semibold text-sm text-slate-900">${pkg.name}</div>
+            <div class="text-xs text-slate-500">${pkg.destination} • ${pkg.duration}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-xs font-bold text-brand-700">${formatIDR(pkg.pricePerPax)}</div>
+            <div class="text-[11px] text-slate-400">per pax</div>
+          </div>
+        </div>
+      `).join('');
+
+      const csListEl = document.getElementById('masterCsList');
+      csListEl.innerHTML = appState.csList.map((cs) => `
+        <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 flex items-center justify-between gap-3">
+          <div>
+            <div class="font-semibold text-sm text-slate-900">${cs.name} <span class="text-xs font-normal text-brand-700">@${cs.username || cs.name.split(' ')[0].toLowerCase()}</span></div>
+            <div class="text-xs text-slate-500">WA: ${cs.wa} • Target: ${formatIDR(cs.targetOmzet)}/bln</div>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${cs.activeRotation ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'}">
+            ${cs.activeRotation ? 'Aktif Rotasi' : 'Off'}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function quickUpdateStatus(leadId, newStatus) {
+      const lead = appState.leads.find((l) => l.id === leadId);
+      if (!lead) return;
+      const oldStatus = lead.status_pipeline;
+      lead.status_pipeline = newStatus;
+      lead.updatedAt = new Date().toISOString();
+
+      appState.logs.unshift({
+        id: 'LOG-' + Date.now(),
+        leadId: lead.id,
+        timestamp: new Date().toISOString(),
+        cs: lead.cs_name,
+        note: `Status diubah dari "${oldStatus}" menjadi "${newStatus}".`,
+        nextFollowup: lead.tgl_followup
+      });
+
+      saveState();
+      renderAll();
+      showToast(`Status ${lead.nama_tamu} diperbarui ke ${newStatus}`);
+    }
+
+    function openLeadDrawer(leadId) {
+      const lead = appState.leads.find((l) => l.id === leadId);
+      if (!lead) return;
+
+      activeDrawerLeadId = lead.id;
+      document.getElementById('drawerLeadId').textContent = lead.id;
+      document.getElementById('drawerLeadName').textContent = lead.nama_tamu;
+      document.getElementById('drawerLeadContact').textContent = `${lead.no_wa} • Asal: ${lead.asal_kota || '-'} • Paket: ${lead.destinasi}`;
+
+      document.getElementById('drawerStatusSelect').value = lead.status_pipeline;
+      document.getElementById('drawerCsSelect').value = lead.cs_name;
+      document.getElementById('drawerPaxInput').value = lead.pax;
+      document.getElementById('drawerValueInput').value = lead.estimasi_nilai;
+      document.getElementById('drawerPaymentSelect').value = lead.status_bayar;
+      document.getElementById('drawerTourDateInput').value = lead.tgl_tour || '';
+      document.getElementById('drawerFollowupDateInput').value = lead.tgl_followup || '';
+      document.getElementById('drawerNoteInput').value = '';
+
+      document.getElementById('opsPaxCheck').checked = Boolean(lead.ops?.pax);
+      document.getElementById('opsArmadaCheck').checked = Boolean(lead.ops?.armada);
+      document.getElementById('opsJadwalCheck').checked = Boolean(lead.ops?.jadwal);
+      updateDrawerOpsScore();
+
+      renderDrawerChatThread(lead);
+      renderDrawerActivities(lead.id);
+
+      const backdrop = document.getElementById('leadDrawerBackdrop');
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function renderDrawerChatThread(lead) {
+      const sess = appState.session || { username: 'nadia', displayName: 'Nadia Putri', sharedWaNumber: '+62 812-3456-7890' };
+      const fonnteCfg = appState.fonnte || {};
+      const officeWa = fonnteCfg.officeWa || sess.sharedWaNumber;
+      const handle = '@' + String(sess.username || 'cs').replace(/^@+/, '').toLowerCase();
+
+      document.getElementById('drawerSharedWaInfo').textContent =
+        `Nomor WA Kantor: ${officeWa} • Login aktif: ${handle}`;
+      document.getElementById('chatSenderPreview').textContent =
+        `${handle} (${sess.displayName})`;
+
+      const waDigits = normalizeWaPhone(lead.no_wa);
+      const waLinkEl = document.getElementById('drawerExternalWaLink');
+      waLinkEl.href = waDigits ? `https://wa.me/${waDigits}` : '#';
+
+      const container = document.getElementById('drawerChatThread');
+      const messages = (appState.chats || [])
+        .filter((m) => m.leadId === lead.id)
+        .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+
+      if (messages.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Belum ada riwayat chat WA untuk tamu ini. Kirim pesan pertama Anda di bawah.</p>`;
+        return;
+      }
+
+      container.innerHTML = messages.map((msg) => {
+        const isOut = msg.direction === 'out';
+        if (isOut) {
+          return `
+            <div class="flex flex-col items-end">
+              <div class="max-w-[85%] rounded-2xl rounded-br-sm bg-brand-600 text-white px-3.5 py-2 text-xs shadow-2xs space-y-1">
+                <div class="flex items-center justify-between gap-2 text-[10px] font-semibold text-brand-100">
+                  <span>Dikirim oleh @${msg.senderUsername} (${msg.senderName})</span>
+                  <span>${formatRelativeHours(msg.timestamp)}</span>
+                </div>
+                <p class="leading-relaxed text-white">${msg.text}</p>
+                <div class="text-[10px] text-brand-100/90 flex items-center justify-between gap-2 pt-0.5 border-t border-white/15">
+                  <span>WA: ${msg.sharedWaNumber || officeWa}</span>
+                  <span>${msg.statusWa || 'Terkirim'}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="flex flex-col items-start">
+            <div class="max-w-[85%] rounded-2xl rounded-bl-sm bg-white border border-slate-200 text-slate-800 px-3.5 py-2 text-xs shadow-2xs space-y-1">
+              <div class="flex items-center justify-between gap-2 text-[10px] font-semibold text-slate-500">
+                <span>${msg.senderName || lead.nama_tamu} (Tamu)</span>
+                <span>${formatRelativeHours(msg.timestamp)}</span>
+              </div>
+              <p class="leading-relaxed text-slate-800">${msg.text}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function closeLeadDrawer() {
+      activeDrawerLeadId = null;
+      const backdrop = document.getElementById('leadDrawerBackdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    function updateDrawerOpsScore() {
+      const count = [
+        document.getElementById('opsPaxCheck').checked,
+        document.getElementById('opsArmadaCheck').checked,
+        document.getElementById('opsJadwalCheck').checked
+      ].filter(Boolean).length;
+      document.getElementById('drawerOpsScore').textContent = `${count}/3 Siap`;
+    }
+
+    function renderDrawerActivities(leadId) {
+      const container = document.getElementById('drawerActivityList');
+      const items = appState.logs.filter((x) => x.leadId === leadId);
+      if (items.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400">Belum ada riwayat catatan untuk lead ini.</p>`;
+        return;
+      }
+      container.innerHTML = items.map((item) => `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-xs space-y-1">
+          <div class="flex items-center justify-between text-slate-400">
+            <span class="font-semibold text-slate-700">${item.cs}</span>
+            <span>${formatRelativeHours(item.timestamp)}</span>
+          </div>
+          <p class="text-slate-700 leading-relaxed">${item.note}</p>
+          ${item.nextFollowup ? `<div class="text-[11px] text-brand-700 font-medium">Next Follow-up: ${formatShortDate(item.nextFollowup)}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function syncNewLeadEstimate() {
+      const pkgSelect = document.getElementById('newLeadPackageSelect');
+      const paxInput = document.getElementById('newLeadPaxInput');
+      const valInput = document.getElementById('newLeadValueInput');
+      const selectedOption = pkgSelect.options[pkgSelect.selectedIndex];
+      const pricePerPax = Number(selectedOption?.getAttribute('data-price') || 0);
+      const pax = Math.max(1, Number(paxInput.value || 1));
+      valInput.value = pricePerPax * pax;
+    }
+
+    function switchNavigation(tabName) {
+      activeTab = tabName;
+      const views = ['dashboard', 'leads', 'followup', 'master'];
+      views.forEach((v) => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tabName);
+      });
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const isActive = btn.getAttribute('data-nav') === tabName;
+        btn.className = isActive
+          ? 'nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all bg-white text-slate-900 shadow-sm'
+          : 'nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900';
+      });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+        const isActive = btn.getAttribute('data-nav') === tabName;
+        btn.className = isActive
+          ? 'mobile-nav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-brand-700 bg-brand-50/80 text-[11px] font-semibold flex-1 relative'
+          : 'mobile-nav-btn flex flex-col items-center justify-center py-1 px-2 rounded-xl text-slate-500 text-[11px] font-medium flex-1 relative';
+      });
+    }
+
+    // Navigation & Filter Events
+    document.querySelectorAll('[data-nav]').forEach((btn) => {
+      btn.addEventListener('click', () => switchNavigation(btn.getAttribute('data-nav')));
+    });
+
+    document.getElementById('viewAllLeadsFromPipeline').addEventListener('click', () => {
+      switchNavigation('leads');
+    });
+
+    document.getElementById('globalSearchInput').addEventListener('input', (e) => {
+      filters.search = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('filterPeriod').addEventListener('change', (e) => {
+      filters.period = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('filterCs').addEventListener('change', (e) => {
+      filters.cs = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('filterStatus').addEventListener('change', (e) => {
+      filters.status = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('sortLeadsSelect').addEventListener('change', (e) => {
+      filters.sort = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+      filters.search = '';
+      filters.period = 'all';
+      filters.cs = 'all';
+      filters.status = 'all';
+      document.getElementById('globalSearchInput').value = '';
+      document.getElementById('filterPeriod').value = 'all';
+      document.getElementById('filterCs').value = 'all';
+      document.getElementById('filterStatus').value = 'all';
+      renderAll();
+      showToast('Filter direset');
+    });
+
+    // Drawer & Shared WA Chat Events
+    document.getElementById('closeLeadDrawerBtn').addEventListener('click', closeLeadDrawer);
+    document.getElementById('cancelDrawerBtn').addEventListener('click', closeLeadDrawer);
+
+    document.getElementById('sendSharedWaForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!activeDrawerLeadId) return;
+      const lead = appState.leads.find((l) => l.id === activeDrawerLeadId);
+      if (!lead) return;
+
+      const inputEl = document.getElementById('drawerChatInput');
+      const rawMsg = inputEl.value.trim();
+      if (!rawMsg) return;
+
+      const sess = appState.session || { username: 'nadia', displayName: 'Nadia Putri', sharedWaNumber: '+62 812-3456-7890' };
+      const fonnteCfg = appState.fonnte || {};
+      const officeWa = fonnteCfg.officeWa || sess.sharedWaNumber;
+      const cleanUser = String(sess.username || 'cs').replace(/^@+/, '').toLowerCase();
+      const includeSignoff = document.getElementById('includeSignoffCheck').checked;
+      const finalText = includeSignoff ? `${rawMsg}\n— @${cleanUser} (${sess.displayName})` : rawMsg;
+      const nowIso = new Date().toISOString();
+      const deliveryLabel = fonnteCfg.token ? 'Antrean Fonnte' : 'Terkirim (Demo)';
+
+      appState.chats = appState.chats || [];
+      appState.chats.push({
+        id: 'MSG-' + Date.now(),
+        leadId: lead.id,
+        direction: 'out',
+        senderUsername: cleanUser,
+        senderName: sess.displayName,
+        sharedWaNumber: officeWa,
+        text: rawMsg,
+        statusWa: deliveryLabel,
+        timestamp: nowIso
+      });
+
+      lead.updatedAt = nowIso;
+      appState.logs.unshift({
+        id: 'LOG-' + Date.now(),
+        leadId: lead.id,
+        timestamp: nowIso,
+        cs: `${sess.displayName} (@${cleanUser})`,
+        note: `[WA Kantor ${officeWa}] @${cleanUser} mengirim chat: "${rawMsg}"`,
+        nextFollowup: lead.tgl_followup
+      });
+
+      inputEl.value = '';
+      saveState();
+      renderAll();
+      renderDrawerChatThread(lead);
+      renderDrawerActivities(lead.id);
+
+      const waDigits = normalizeWaPhone(lead.no_wa);
+      if (waDigits) {
+        document.getElementById('drawerExternalWaLink').href =
+          `https://wa.me/${waDigits}?text=${encodeURIComponent(finalText)}`;
+      }
+      showToast(`Pesan terkirim sebagai @${cleanUser} via ${officeWa}`);
+    });
+
+    // WA Login & Session Switcher Modal Events
+    const waLoginModal = document.getElementById('waLoginModal');
+    function openWaLoginModal() {
+      const sess = appState.session || { username: 'nadia', displayName: 'Nadia Putri', sharedWaNumber: '+62 812-3456-7890' };
+      const fonnteCfg = appState.fonnte || {};
+      document.getElementById('loginUsernameInput').value = sess.username;
+      document.getElementById('loginDisplayNameInput').value = sess.displayName;
+      document.getElementById('loginSharedWaInput').value = fonnteCfg.officeWa || sess.sharedWaNumber;
+
+      const quickList = document.getElementById('quickCsSwitchList');
+      quickList.innerHTML = appState.csList.map((cs) => {
+        const u = cs.username || cs.name.split(' ')[0].toLowerCase();
+        const isCurrent = sess.username.toLowerCase() === u.toLowerCase();
+        return `
+          <button type="button" data-quick-cs="${u}" data-quick-name="${cs.name}" class="p-2.5 rounded-xl border text-left transition ${
+            isCurrent
+              ? 'border-brand-600 bg-brand-50 text-brand-900'
+              : 'border-slate-200 bg-slate-50 hover:bg-white text-slate-700'
+          }">
+            <div class="text-xs font-bold">@${u}</div>
+            <div class="text-[11px] text-slate-500 truncate">${cs.name}</div>
+          </button>
+        `;
+      }).join('');
+
+      quickList.querySelectorAll('[data-quick-cs]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById('loginUsernameInput').value = btn.getAttribute('data-quick-cs');
+          document.getElementById('loginDisplayNameInput').value = btn.getAttribute('data-quick-name');
+        });
+      });
+
+      waLoginModal.classList.remove('hidden');
+      waLoginModal.classList.add('flex');
+    }
+
+    function closeWaLoginModal() {
+      waLoginModal.classList.add('hidden');
+      waLoginModal.classList.remove('flex');
+    }
+
+    document.getElementById('openWaLoginBtn').addEventListener('click', openWaLoginModal);
+    document.getElementById('bannerSwitchCsBtn').addEventListener('click', openWaLoginModal);
+    document.getElementById('closeWaLoginBtn').addEventListener('click', closeWaLoginModal);
+    document.getElementById('cancelWaLoginBtn').addEventListener('click', closeWaLoginModal);
+
+    document.getElementById('waLoginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rawUser = document.getElementById('loginUsernameInput').value.trim().replace(/^@+/, '').toLowerCase();
+      const displayName = document.getElementById('loginDisplayNameInput').value.trim();
+      const sharedWa = document.getElementById('loginSharedWaInput').value.trim();
+      if (!rawUser || !displayName || !sharedWa) return;
+
+      appState.session = {
+        username: rawUser,
+        displayName,
+        sharedWaNumber: sharedWa,
+        loggedInAt: new Date().toISOString()
+      };
+      if (appState.fonnte) {
+        appState.fonnte.officeWa = sharedWa;
+      }
+
+      const existsInCs = appState.csList.some(
+        (c) => (c.username || '').toLowerCase() === rawUser || c.name.toLowerCase() === displayName.toLowerCase()
+      );
+      if (!existsInCs) {
+        appState.csList.push({
+          id: 'CS-' + (appState.csList.length + 1),
+          username: rawUser,
+          name: displayName,
+          wa: sharedWa,
+          activeRotation: true,
+          targetOmzet: 75000000
+        });
+        populateFilterDropdowns();
+      }
+
+      saveState();
+      renderAll();
+      if (activeDrawerLeadId) {
+        const currentLead = appState.leads.find((l) => l.id === activeDrawerLeadId);
+        if (currentLead) renderDrawerChatThread(currentLead);
+      }
+      closeWaLoginModal();
+      showToast(`Login WA aktif sebagai @${rawUser} (${sharedWa})`);
+    });
+
+    // Fonnte Settings Modal Events
+    const fonnteModal = document.getElementById('fonnteSettingsModal');
+    function openFonnteModal() {
+      const cfg = appState.fonnte || {};
+      const tokenInput = document.getElementById('fonnteTokenInput');
+      tokenInput.type = 'password';
+      document.getElementById('toggleFonnteTokenBtn').textContent = 'Lihat';
+      tokenInput.value = cfg.token || '';
+      document.getElementById('fonnteOfficeWaInput').value = cfg.officeWa || appState.session.sharedWaNumber || '';
+      document.getElementById('fonnteDeviceLabelInput').value = cfg.deviceLabel || 'WA Kantor Utama Tour';
+      document.getElementById('fonnteWebhookUrlInput').value = cfg.webhookUrl || '';
+      document.getElementById('fonnteAutoAssignCheck').checked = cfg.autoAssignRotation !== false;
+
+      fonnteModal.classList.remove('hidden');
+      fonnteModal.classList.add('flex');
+    }
+
+    function closeFonnteModal() {
+      fonnteModal.classList.add('hidden');
+      fonnteModal.classList.remove('flex');
+    }
+
+    document.getElementById('openFonnteSettingsBtn').addEventListener('click', openFonnteModal);
+    document.getElementById('closeFonnteSettingsBtn').addEventListener('click', closeFonnteModal);
+    document.getElementById('cancelFonnteSettingsBtn').addEventListener('click', closeFonnteModal);
+
+    document.getElementById('toggleFonnteTokenBtn').addEventListener('click', () => {
+      const tokenInput = document.getElementById('fonnteTokenInput');
+      const btn = document.getElementById('toggleFonnteTokenBtn');
+      if (tokenInput.type === 'password') {
+        tokenInput.type = 'text';
+        btn.textContent = 'Sembunyi';
+      } else {
+        tokenInput.type = 'password';
+        btn.textContent = 'Lihat';
+      }
+    });
+
+    document.getElementById('copyWebhookUrlBtn').addEventListener('click', () => {
+      const urlVal = document.getElementById('fonnteWebhookUrlInput').value.trim();
+      if (!urlVal) {
+        showToast('URL webhook masih kosong');
+        return;
+      }
+      const ta = document.createElement('textarea');
+      ta.value = urlVal;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('URL webhook Fonnte disalin ke clipboard');
+      } catch (err) {
+        showToast('Gagal menyalin otomatis');
+      }
+      document.body.removeChild(ta);
+    });
+
+    document.getElementById('testFonnteTokenBtn').addEventListener('click', () => {
+      const tokenVal = document.getElementById('fonnteTokenInput').value.trim();
+      if (!tokenVal) {
+        showToast('Masukkan API Token Fonnte terlebih dahulu');
+        return;
+      }
+      appState.fonnte = {
+        ...(appState.fonnte || {}),
+        token: tokenVal,
+        verified: true
+      };
+      saveState();
+      renderAll();
+      showToast('Format token Fonnte valid & status ditandai siap terhubung');
+    });
+
+    document.getElementById('fonnteSettingsForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const tokenVal = document.getElementById('fonnteTokenInput').value.trim();
+      const officeWaVal = document.getElementById('fonnteOfficeWaInput').value.trim();
+      const deviceLabelVal = document.getElementById('fonnteDeviceLabelInput').value.trim();
+      const webhookVal = document.getElementById('fonnteWebhookUrlInput').value.trim();
+      const autoAssignVal = document.getElementById('fonnteAutoAssignCheck').checked;
+
+      appState.fonnte = {
+        ...(appState.fonnte || {}),
+        token: tokenVal,
+        officeWa: officeWaVal,
+        deviceLabel: deviceLabelVal || 'WA Kantor Tour',
+        webhookUrl: webhookVal,
+        autoAssignRotation: autoAssignVal
+      };
+      if (appState.session && officeWaVal) {
+        appState.session.sharedWaNumber = officeWaVal;
+      }
+
+      saveState();
+      renderAll();
+      closeFonnteModal();
+      showToast('Pengaturan Fonnte berhasil disimpan');
+    });
+
+    // Incoming WA Simulation Modal Events
+    const incomingSimModal = document.getElementById('incomingSimModal');
+    function openIncomingSimModal() {
+      incomingSimModal.classList.remove('hidden');
+      incomingSimModal.classList.add('flex');
+    }
+
+    function closeIncomingSimModal() {
+      incomingSimModal.classList.add('hidden');
+      incomingSimModal.classList.remove('flex');
+    }
+
+    document.getElementById('openIncomingSimBtn').addEventListener('click', openIncomingSimModal);
+    document.getElementById('closeIncomingSimBtn').addEventListener('click', closeIncomingSimModal);
+    document.getElementById('cancelIncomingSimBtn').addEventListener('click', closeIncomingSimModal);
+
+    document.getElementById('incomingSimForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rawPhone = document.getElementById('simSenderPhoneInput').value.trim();
+      const senderNameInput = document.getElementById('simSenderNameInput').value.trim();
+      const messageText = document.getElementById('simMessageInput').value.trim();
+      if (!rawPhone || !messageText) return;
+
+      const normPhone = normalizeWaPhone(rawPhone);
+      const nowIso = new Date().toISOString();
+      const fonnteCfg = appState.fonnte || {};
+      const officeWa = fonnteCfg.officeWa || appState.session.sharedWaNumber;
+
+      let lead = appState.leads.find((l) => normalizeWaPhone(l.no_wa) === normPhone);
+      let isNewLead = false;
+
+      if (!lead) {
+        isNewLead = true;
+        const activeCsPool = appState.csList.filter((c) => c.activeRotation);
+        const pool = activeCsPool.length > 0 ? activeCsPool : appState.csList;
+        let assignedCs = appState.session.displayName;
+
+        if (fonnteCfg.autoAssignRotation !== false && pool.length > 0) {
+          const idx = Number(fonnteCfg.rotationIndex || 0) % pool.length;
+          assignedCs = pool[idx].name;
+          appState.fonnte.rotationIndex = idx + 1;
+        }
+
+        const defaultPkg = appState.packages[0];
+        lead = {
+          id: 'LD-' + (100 + appState.leads.length + 1 + Math.floor(Math.random() * 80)),
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          nama_tamu: senderNameInput || `Tamu WA (${rawPhone})`,
+          no_wa: rawPhone,
+          asal_kota: '-',
+          paket_id: defaultPkg.id,
+          destinasi: defaultPkg.destination,
+          tgl_tour: addDaysISO(14),
+          pax: 2,
+          sumber_lead: 'WhatsApp',
+          cs_name: assignedCs,
+          status_pipeline: 'Baru Masuk',
+          estimasi_nilai: defaultPkg.pricePerPax * 2,
+          status_bayar: 'Belum DP',
+          tgl_followup: getTodayISO(),
+          ops: { pax: false, armada: false, jadwal: false }
+        };
+        appState.leads.unshift(lead);
+      } else {
+        lead.updatedAt = nowIso;
+        if (senderNameInput && lead.nama_tamu.startsWith('Tamu WA')) {
+          lead.nama_tamu = senderNameInput;
+        }
+      }
+
+      appState.chats = appState.chats || [];
+      appState.chats.push({
+        id: 'MSG-' + Date.now(),
+        leadId: lead.id,
+        direction: 'in',
+        senderUsername: normPhone || 'tamu_wa',
+        senderName: senderNameInput || lead.nama_tamu,
+        sharedWaNumber: officeWa,
+        text: messageText,
+        statusWa: 'Masuk via Fonnte',
+        timestamp: nowIso
+      });
+
+      appState.logs.unshift({
+        id: 'LOG-' + Date.now(),
+        leadId: lead.id,
+        timestamp: nowIso,
+        cs: lead.cs_name,
+        note: isNewLead
+          ? `[Fonnte Masuk] Lead baru otomatis dibuat dari WA ${rawPhone}: "${messageText}"`
+          : `[Fonnte Masuk] Pesan baru dari ${lead.nama_tamu} (${rawPhone}): "${messageText}"`,
+        nextFollowup: lead.tgl_followup
+      });
+
+      saveState();
+      renderAll();
+      document.getElementById('simMessageInput').value = '';
+      closeIncomingSimModal();
+      showToast(
+        isNewLead
+          ? `Lead baru "${lead.nama_tamu}" masuk otomatis (CS: ${lead.cs_name})`
+          : `Pesan WA masuk ditambahkan ke ${lead.nama_tamu}`
+      );
+    });
+
+    // Operational Checklist & Update Lead Form
+    ['opsPaxCheck', 'opsArmadaCheck', 'opsJadwalCheck'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', updateDrawerOpsScore);
+    });
+
+    document.getElementById('updateLeadForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!activeDrawerLeadId) return;
+      const lead = appState.leads.find((l) => l.id === activeDrawerLeadId);
+      if (!lead) return;
+
+      const nextStatus = document.getElementById('drawerStatusSelect').value;
+      const nextCs = document.getElementById('drawerCsSelect').value;
+      const nextPax = Math.max(1, Number(document.getElementById('drawerPaxInput').value || 1));
+      const nextVal = Math.max(0, Number(document.getElementById('drawerValueInput').value || 0));
+      const nextPay = document.getElementById('drawerPaymentSelect').value;
+      const nextTourDate = document.getElementById('drawerTourDateInput').value;
+      const nextFollowup = document.getElementById('drawerFollowupDateInput').value;
+      const noteText = document.getElementById('drawerNoteInput').value.trim();
+
+      lead.status_pipeline = nextStatus;
+      lead.cs_name = nextCs;
+      lead.pax = nextPax;
+      lead.estimasi_nilai = nextVal;
+      lead.status_bayar = nextPay;
+      lead.tgl_tour = nextTourDate;
+      lead.tgl_followup = nextFollowup;
+      lead.ops = {
+        pax: document.getElementById('opsPaxCheck').checked,
+        armada: document.getElementById('opsArmadaCheck').checked,
+        jadwal: document.getElementById('opsJadwalCheck').checked
+      };
+      lead.updatedAt = new Date().toISOString();
+
+      appState.logs.unshift({
+        id: 'LOG-' + Date.now(),
+        leadId: lead.id,
+        timestamp: new Date().toISOString(),
+        cs: nextCs,
+        note: noteText || `Update data lead: status ${nextStatus}, pembayaran ${nextPay}.`,
+        nextFollowup
+      });
+
+      saveState();
+      renderAll();
+      closeLeadDrawer();
+      showToast(`Data ${lead.nama_tamu} berhasil disimpan`);
+    });
+
+    // New Lead Modal Events
+    const newLeadModal = document.getElementById('newLeadModal');
+    document.getElementById('openNewLeadBtn').addEventListener('click', () => {
+      document.getElementById('newLeadFollowupInput').value = getTodayISO();
+      syncNewLeadEstimate();
+      newLeadModal.classList.remove('hidden');
+      newLeadModal.classList.add('flex');
+    });
+
+    function closeNewLeadModal() {
+      newLeadModal.classList.add('hidden');
+      newLeadModal.classList.remove('flex');
+    }
+
+    document.getElementById('closeNewLeadModalBtn').addEventListener('click', closeNewLeadModal);
+    document.getElementById('cancelNewLeadBtn').addEventListener('click', closeNewLeadModal);
+    document.getElementById('newLeadPackageSelect').addEventListener('change', syncNewLeadEstimate);
+    document.getElementById('newLeadPaxInput').addEventListener('input', syncNewLeadEstimate);
+
+    document.getElementById('createLeadForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const pkgId = fd.get('paket_id');
+      const pkg = appState.packages.find((p) => p.id === pkgId) || appState.packages[0];
+      const newId = 'LD-' + (100 + appState.leads.length + 1 + Math.floor(Math.random() * 80));
+      const nowIso = new Date().toISOString();
+      const csName = fd.get('cs_name') || appState.csList[0].name;
+      const followupDate = fd.get('tgl_followup') || getTodayISO();
+
+      const newLead = {
+        id: newId,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        nama_tamu: fd.get('nama_tamu').trim(),
+        no_wa: fd.get('no_wa').trim(),
+        asal_kota: (fd.get('asal_kota') || '').trim() || '-',
+        paket_id: pkg.id,
+        destinasi: pkg.destination,
+        tgl_tour: fd.get('tgl_tour') || addDaysISO(14),
+        pax: Math.max(1, Number(fd.get('pax') || 1)),
+        sumber_lead: fd.get('sumber_lead') || 'WhatsApp',
+        cs_name: csName,
+        status_pipeline: 'Baru Masuk',
+        estimasi_nilai: Number(fd.get('estimasi_nilai') || pkg.pricePerPax),
+        status_bayar: 'Belum DP',
+        tgl_followup: followupDate,
+        ops: { pax: false, armada: false, jadwal: false }
+      };
+
+      appState.leads.unshift(newLead);
+      appState.logs.unshift({
+        id: 'LOG-' + Date.now(),
+        leadId: newId,
+        timestamp: nowIso,
+        cs: csName,
+        note: (fd.get('catatan') || '').trim() || `Lead baru masuk untuk paket ${pkg.name}.`,
+        nextFollowup: followupDate
+      });
+
+      saveState();
+      renderAll();
+      e.target.reset();
+      closeNewLeadModal();
+      showToast(`Lead baru "${newLead.nama_tamu}" ditambahkan`);
+    });
+
+    // GS Architecture Modal & Copy Code
+    const gsModal = document.getElementById('gsGuideModal');
+    document.getElementById('openGsGuideBtn').addEventListener('click', () => {
+      gsModal.classList.remove('hidden');
+      gsModal.classList.add('flex');
+    });
+    document.getElementById('closeGsGuideBtn').addEventListener('click', () => {
+      gsModal.classList.add('hidden');
+      gsModal.classList.remove('flex');
+    });
+    document.getElementById('closeGsGuideBtnBottom').addEventListener('click', () => {
+      gsModal.classList.add('hidden');
+      gsModal.classList.remove('flex');
+    });
+
+    document.getElementById('copyGasSnippetBtn').addEventListener('click', () => {
+      const codeText = document.getElementById('gasCodePreview').innerText;
+      const ta = document.createElement('textarea');
+      ta.value = codeText;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Contoh kode Google Apps Script disalin ke clipboard');
+      } catch (err) {
+        showToast('Gagal menyalin otomatis');
+      }
+      document.body.removeChild(ta);
+    });
+
+    // Quick Add Sample Package on Master Tab
+    document.getElementById('quickAddPackageBtn').addEventListener('click', () => {
+      const idx = appState.packages.length + 1;
+      appState.packages.push({
+        id: `PKG-EXT${idx}`,
+        name: `Wakatobi Dive & Island Hopping 4D3N`,
+        destination: 'Wakatobi',
+        duration: '4 Hari 3 Malam',
+        pricePerPax: 5500000,
+        active: true
+      });
+      saveState();
+      populateFilterDropdowns();
+      renderMasterView();
+      showToast('Paket sampel Wakatobi ditambahkan');
+    });
+
+    // Simulate Sync & Reset Demo Data
+    document.getElementById('simulateSyncBtn').addEventListener('click', () => {
+      const badge = document.getElementById('syncStatusBadge');
+      if (badge) {
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Tersinkron (${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })})`;
+      }
+      saveState();
+      renderAll();
+      showToast('Sinkronisasi data CRM siap dihubungkan ke Google Sheets');
+    });
+
+    document.getElementById('resetDemoDataBtn').addEventListener('click', () => {
+      appState = createInitialState();
+      saveState();
+      populateFilterDropdowns();
+      renderAll();
+      showToast('Data sampel dikembalikan ke kondisi awal');
+    });
+
+    // Boot
+    populateFilterDropdowns();
+    renderAll();
+  </script>
+</body>
+</html>
