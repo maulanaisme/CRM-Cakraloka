@@ -1060,9 +1060,6 @@ const PIPELINE_STAGES = [
 { key: 'Tamu Batal / Belum Deal', label: 'Tamu Batal / Belum Deal', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200', dotClass: 'bg-slate-400' }
 ];
 
-const CANCEL_STATUS = 'Tamu Batal / Belum Deal';
-const MIN_FU_TO_CANCEL = 3;
-
 const ALL_PERMISSIONS = [
 { key: 'view_dashboard', label: 'Buka Dashboard & KPI' },
 { key: 'view_chat_wa', label: 'Buka Menu Chat WA (WA Web)' },
@@ -1074,10 +1071,7 @@ const ALL_PERMISSIONS = [
 { key: 'manage_users_roles', label: 'Kelola User, Role & Fonnte' }
 ];
 
-const MENU_PERMISSIONS = ['view_dashboard', 'view_chat_wa', 'view_leads', 'view_followup', 'manage_users_roles'];
-
 const STORAGE_KEY = 'nusantaraflow_tour_crm_v2';
-const SESSION_KEY = 'nusantaraflow_tour_crm_session';
 
 function getTodayISO() {
 const now = new Date();
@@ -1096,20 +1090,10 @@ function hoursAgoISO(hours) {
 return new Date(Date.now() - hours * 3600 * 1000).toISOString();
 }
 
-// Escape HTML agar teks dari tamu / input user tidak bisa menyisipkan script (XSS)
-function esc(value) {
-return String(value === null || value === undefined ? '' : value)
-.replace(/&/g, '&amp;')
-.replace(/</g, '&lt;')
-.replace(/>/g, '&gt;')
-.replace(/"/g, '&quot;')
-.replace(/'/g, '&#39;');
-}
-
 function createInitialState() {
 const today = getTodayISO();
 return {
-currentUserId: null,
+currentUserId: 'USR-02',
 fonnte: {
 token: '',
 officeWa: '+62 812-3456-7890',
@@ -1266,9 +1250,9 @@ ops: { pax: false, armada: false, jadwal: false }
 }
 ],
 logs: [
-{ id: 'LOG-1', leadId: 'LD-101', timestamp: hoursAgoISO(2), cs: 'Nadia Putri', note: '[Follow-up ke-1] Kirim brosur awal paket Raja Ampat 4D3N.', nextFollowup: today },
-{ id: 'LOG-2', leadId: 'LD-102', timestamp: hoursAgoISO(36), cs: 'Dimas Pratama', note: '[Follow-up ke-2] Konfirmasi harga kabin Phinisi 3D2N.', nextFollowup: today },
-{ id: 'LOG-3', leadId: 'LD-104', timestamp: hoursAgoISO(28), cs: 'Nadia Putri', note: '[Follow-up ke-3] Tamu masih menimbang jadwal cuti bulan depan.', nextFollowup: today }
+{ id: 'LOG-1', leadId: 'LD-101', timestamp: hoursAgoISO(2), cs: 'Nadia Putri', note: '[FU #1] Kirim brosur awal paket Raja Ampat 4D3N.', nextFollowup: today },
+{ id: 'LOG-2', leadId: 'LD-102', timestamp: hoursAgoISO(36), cs: 'Dimas Pratama', note: '[FU #2] Konfirmasi harga kabin Phinisi 3D2N.', nextFollowup: today },
+{ id: 'LOG-3', leadId: 'LD-104', timestamp: hoursAgoISO(28), cs: 'Nadia Putri', note: '[FU #3] Tamu masih menimbang jadwal cuti bulan depan.', nextFollowup: today }
 ],
 chats: [
 {
@@ -1321,22 +1305,21 @@ timestamp: hoursAgoISO(28)
 }
 
 function loadState() {
-const fallback = createInitialState();
 try {
 const raw = localStorage.getItem(STORAGE_KEY);
 if (!raw) {
-localStorage.setItem(STORAGE_KEY, JSON.stringify(fallback));
-return fallback;
+const initial = createInitialState();
+localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
+return initial;
 }
 const parsed = JSON.parse(raw);
-if (!Array.isArray(parsed.roles) || !Array.isArray(parsed.users) || !Array.isArray(parsed.leads)) return fallback;
-if (!Array.isArray(parsed.logs)) parsed.logs = [];
-if (!Array.isArray(parsed.chats)) parsed.chats = [];
+const fallback = createInitialState();
+if (!Array.isArray(parsed.roles) || !Array.isArray(parsed.users)) return fallback;
 if (!parsed.recapSettings) parsed.recapSettings = fallback.recapSettings;
 if (!parsed.fonnte) parsed.fonnte = fallback.fonnte;
 return parsed;
 } catch (err) {
-return fallback;
+return createInitialState();
 }
 }
 
@@ -1349,21 +1332,11 @@ console.error('Gagal menyimpan state lokal:', err);
 }
 
 let appState = loadState();
-
-// Sesi login: berlaku per tab/browser session. Jika belum login -> wajib login dulu.
-(function restoreSession() {
-let sessionUserId = null;
-try { sessionUserId = sessionStorage.getItem(SESSION_KEY); } catch (err) { sessionUserId = null; }
-const valid = sessionUserId && appState.users.some((u) => u.id === sessionUserId);
-appState.currentUserId = valid ? sessionUserId : null;
-})();
-
 let activeTab = 'dashboard';
 let activeDrawerLeadId = null;
 let activeChatLeadId = null;
 let waWebUnreadOnly = false;
 let alertSoundMuted = false;
-let forceLogin = false;
 
 const filters = {
 search: '',
@@ -1376,50 +1349,26 @@ sort: 'updated_desc'
 // =========================================================================
 // 2. RBAC / HAK AKSES USER & ROLE
 // =========================================================================
-function isLoggedIn() {
-return Boolean(appState.currentUserId) && appState.users.some((u) => u.id === appState.currentUserId);
-}
-
 function getCurrentUser() {
-return appState.users.find((u) => u.id === appState.currentUserId) || null;
+return appState.users.find((u) => u.id === appState.currentUserId) || appState.users[0];
 }
 
 function getUserRole(user) {
-if (!user) return null;
-return appState.roles.find((r) => r.id === user.roleId) || null;
+return appState.roles.find((r) => r.id === user.roleId) || appState.roles[0];
 }
 
 function hasPermission(permKey) {
 const user = getCurrentUser();
 const role = getUserRole(user);
-return Boolean(role && Array.isArray(role.permissions) && role.permissions.includes(permKey));
-}
-
-function requirePermission(permKey, message) {
-if (hasPermission(permKey)) return true;
-showToast(message || 'Akun Anda tidak memiliki izin untuk aksi ini.');
-return false;
+return Array.isArray(role.permissions) && role.permissions.includes(permKey);
 }
 
 function getAccessibleLeads() {
 const user = getCurrentUser();
-if (!user) return [];
 if (hasPermission('view_all_leads')) {
 return appState.leads;
 }
 return appState.leads.filter((l) => l.cs_name === user.fullName);
-}
-
-function getAccessibleLeadById(leadId) {
-return getAccessibleLeads().find((l) => l.id === leadId) || null;
-}
-
-function countAdminsAfter(modifier) {
-// Hitung berapa user yang masih punya izin manage_users_roles setelah perubahan hipotetis
-return appState.users.filter((u) => {
-const role = modifier(u);
-return role && role.permissions.includes('manage_users_roles');
-}).length;
 }
 
 function applyRoleVisibility() {
@@ -1443,58 +1392,36 @@ document.getElementById('openGsGuideBtn').classList.toggle('hidden', !hasPermiss
 const recapCard = document.getElementById('nightlyRecapCard');
 if (recapCard) recapCard.classList.toggle('hidden', !hasPermission('view_recap'));
 
-if (isLoggedIn() && !hasPermission(navMap[activeTab])) {
+if (!hasPermission(navMap[activeTab])) {
 const firstAllowed = Object.entries(navMap).find(([, p]) => hasPermission(p));
 if (firstAllowed) switchNavigation(firstAllowed[0]);
 }
 }
 
 // =========================================================================
-// 3. NOTIFIKASI WA MASUK: BUNYI BERULANG + KEDIP SAMPAI CHAT DIBUKA
+// 3. NOTIFIKASI WA MASUK BUNYI & KEDAP-KEDIP PERMANEN
 // =========================================================================
-let sharedAudioCtx = null;
-let titleBlinkTimer = null;
-const ORIGINAL_TITLE = document.title;
-
-function getAudioContext() {
-const AudioCtx = window.AudioContext || window.webkitAudioContext;
-if (!AudioCtx) return null;
-if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
-return sharedAudioCtx;
-}
-
-// Browser memblokir suara sebelum ada interaksi. Aktifkan audio saat klik/ketik pertama.
-['pointerdown', 'keydown', 'touchstart'].forEach((evt) => {
-document.addEventListener(evt, () => {
-try {
-const ctx = getAudioContext();
-if (ctx && ctx.state === 'suspended') ctx.resume();
-} catch (err) { /* abaikan */ }
-}, { passive: true });
-});
-
 function playNotificationTone() {
 if (alertSoundMuted) return;
 try {
-const ctx = getAudioContext();
-if (!ctx) return;
-if (ctx.state === 'suspended') ctx.resume();
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+if (!AudioCtx) return;
+const ctx = new AudioCtx();
 const now = ctx.currentTime;
-[880, 1174.66, 880, 1174.66].forEach((freq, idx) => {
+[880, 1174.66].forEach((freq, idx) => {
 const osc = ctx.createOscillator();
 const gain = ctx.createGain();
-const t = now + idx * 0.16;
 osc.type = 'sine';
-osc.frequency.setValueAtTime(freq, t);
-gain.gain.setValueAtTime(0.12, t);
-gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+gain.gain.setValueAtTime(0.08, now + idx * 0.14);
+gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.18);
 osc.connect(gain);
 gain.connect(ctx.destination);
-osc.start(t);
-osc.stop(t + 0.21);
+osc.start(now + idx * 0.14);
+osc.stop(now + idx * 0.14 + 0.19);
 });
 } catch (err) {
-// Autoplay diblokir sebelum interaksi pertama
+// Browser memblokir autoplay sebelum interaksi pertama
 }
 }
 
@@ -1504,7 +1431,6 @@ const count = unreadLeads.length;
 const bar = document.getElementById('persistentWaAlertBar');
 const navBadge = document.getElementById('navUnreadWaCount');
 const mobBadge = document.getElementById('mobileUnreadWaBadge');
-const header = document.querySelector('header');
 
 if (count > 0) {
 const names = unreadLeads.map((l) => l.nama_tamu).join(', ');
@@ -1515,48 +1441,19 @@ navBadge.textContent = count;
 navBadge.classList.remove('hidden');
 mobBadge.textContent = count;
 mobBadge.classList.remove('hidden');
-if (header) header.style.top = bar.offsetHeight + 'px';
-startTitleBlink(count);
 } else {
 bar.classList.add('hidden');
 navBadge.classList.add('hidden');
 mobBadge.classList.add('hidden');
-if (header) header.style.top = '0px';
-stopTitleBlink();
 }
 }
 
-function startTitleBlink(count) {
-stopTitleBlink();
-let on = false;
-titleBlinkTimer = setInterval(() => {
-on = !on;
-document.title = on ? `(${count}) WA BARU! — NusantaraFlow` : ORIGINAL_TITLE;
-}, 900);
-}
-
-function stopTitleBlink() {
-if (titleBlinkTimer) {
-clearInterval(titleBlinkTimer);
-titleBlinkTimer = null;
-}
-document.title = ORIGINAL_TITLE;
-}
-
-window.addEventListener('resize', () => {
-const bar = document.getElementById('persistentWaAlertBar');
-const header = document.querySelector('header');
-if (header && !bar.classList.contains('hidden')) header.style.top = bar.offsetHeight + 'px';
-});
-
-// Bunyi diulang tiap 5 detik selama masih ada WA yang belum dibuka
 setInterval(() => {
-if (!isLoggedIn()) return;
 const unreadLeads = getAccessibleLeads().filter((l) => l.unreadWa);
 if (unreadLeads.length > 0) {
 playNotificationTone();
 }
-}, 5000);
+}, 5500);
 
 // =========================================================================
 // 4. UTILITAS FORMAT & NOTIFIKASI TOAST
@@ -1610,24 +1507,7 @@ banner.classList.remove('hidden');
 clearTimeout(window.__toastTimer);
 window.__toastTimer = setTimeout(() => {
 banner.classList.add('hidden');
-}, 3200);
-}
-
-function nextLeadId() {
-const maxNum = appState.leads.reduce((max, l) => {
-const n = parseInt(String(l.id).replace(/\D+/g, ''), 10);
-return Number.isFinite(n) && n > max ? n : max;
-}, 100);
-return 'LD-' + (maxNum + 1);
-}
-
-// Rotasi CS penerima WA baru (hanya user dengan "active_rotation")
-function pickNextRotationCs() {
-const pool = appState.users.filter((u) => u.activeRotation);
-if (pool.length === 0) return appState.users[0] ? appState.users[0].fullName : '';
-const idx = Number(appState.fonnte?.rotationIndex || 0) % pool.length;
-appState.fonnte.rotationIndex = idx + 1;
-return pool[idx].fullName;
+}, 2800);
 }
 
 // =========================================================================
@@ -1692,7 +1572,7 @@ const prevCs = csFilter.value || 'all';
 const prevStatus = statusFilter.value || 'all';
 
 const userOptions = appState.users
-.map((u) => `<option value="${esc(u.fullName)}">${esc(u.fullName)}</option>`)
+.map((u) => `<option value="${u.fullName}">${u.fullName}</option>`)
 .join('');
 
 csFilter.innerHTML = `<option value="all">Semua CS</option>` + userOptions;
@@ -1700,24 +1580,18 @@ csFilter.value = prevCs;
 
 statusFilter.innerHTML =
 `<option value="all">Semua Status</option>` +
-PIPELINE_STAGES.map((s) => `<option value="${esc(s.key)}">${esc(s.label)}</option>`).join('');
+PIPELINE_STAGES.map((s) => `<option value="${s.key}">${s.label}</option>`).join('');
 statusFilter.value = prevStatus;
 
 drawerCs.innerHTML = userOptions;
 newLeadCs.innerHTML = userOptions;
-roleSelect.innerHTML = appState.roles.map((r) => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
+roleSelect.innerHTML = appState.roles.map((r) => `<option value="${r.id}">${r.name}</option>`).join('');
 }
 
 // =========================================================================
 // 6. RENDERING UTAMA SEMUA HALAMAN
 // =========================================================================
 function renderAll() {
-if (!isLoggedIn()) {
-updatePersistentWaAlert();
-if (!forceLogin) requireLogin();
-return;
-}
-
 applyRoleVisibility();
 updatePersistentWaAlert();
 
@@ -1725,14 +1599,13 @@ const user = getCurrentUser();
 const role = getUserRole(user);
 const officeWa = appState.fonnte?.officeWa || '+62 812-3456-7890';
 
-document.getElementById('headerActiveCsLabel').textContent = `@${user.username} • ${role ? role.name.split(' ')[0] : '-'}`;
+document.getElementById('headerActiveCsLabel').textContent = `@${user.username} • ${role.name.split(' ')[0]}`;
 document.getElementById('bannerCsUsername').textContent = `${user.fullName} (@${user.username})`;
-document.getElementById('bannerUserRole').textContent = role ? role.name : '-';
+document.getElementById('bannerUserRole').textContent = role.name;
 document.getElementById('bannerSharedWa').textContent = officeWa;
 
 const recapTime = appState.recapSettings?.time || '21:00';
-const recapInput = document.getElementById('recapTimeInput');
-if (document.activeElement !== recapInput) recapInput.value = recapTime;
+document.getElementById('recapTimeInput').value = recapTime;
 document.getElementById('recapScheduleBadge').textContent = `Jadwal: ${recapTime}`;
 
 const filtered = getFilteredLeads();
@@ -1741,13 +1614,13 @@ const today = getTodayISO();
 const accessible = getAccessibleLeads();
 
 const todayFollowups = accessible.filter(
-(l) => l.status_pipeline !== CANCEL_STATUS && l.tgl_followup === today
+(l) => l.status_pipeline !== 'Tamu Batal / Belum Deal' && l.tgl_followup === today
 );
 const staleLeads = accessible.filter(
-(l) => !['DP/Closing', CANCEL_STATUS].includes(l.status_pipeline) && getHoursSince(l.updatedAt) >= 24
+(l) => !['DP/Closing', 'Tamu Batal / Belum Deal'].includes(l.status_pipeline) && getHoursSince(l.updatedAt) >= 24
 );
 
-const urgentCount = todayFollowups.length + staleLeads.filter((sl) => !todayFollowups.some((tf) => tf.id === sl.id)).length;
+const urgentCount = todayFollowups.length + staleLeads.length;
 document.getElementById('navFollowupCount').textContent = urgentCount;
 document.getElementById('mobileFollowupBadge').textContent = urgentCount;
 document.getElementById('badgeFollowupToday').textContent = todayFollowups.length;
@@ -1793,7 +1666,7 @@ const stageSum = items.reduce((a, b) => a + Number(b.estimasi_nilai || 0), 0);
 const isSelected = filters.status === stage.key;
 
 return `
-<button type="button" data-pipeline-filter="${esc(stage.key)}" class="text-left p-3.5 rounded-xl border transition-all ${
+<button type="button" data-pipeline-filter="${stage.key}" class="text-left p-3.5 rounded-xl border transition-all ${
 isSelected
 ? 'border-brand-600 bg-brand-50/70 ring-2 ring-brand-500/20'
 : 'border-slate-200/80 bg-slate-50/60 hover:bg-white hover:border-slate-300'
@@ -1801,7 +1674,7 @@ isSelected
 <div class="flex items-center justify-between gap-2">
 <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 truncate">
 <span class="w-2 h-2 rounded-full ${stage.dotClass} shrink-0"></span>
-<span class="truncate">${esc(stage.label)}</span>
+<span class="truncate">${stage.label}</span>
 </span>
 <span class="text-sm font-bold text-slate-900 shrink-0">${items.length}</span>
 </div>
@@ -1840,7 +1713,7 @@ const pct = totalLeads > 0 ? Math.round((srcLeads.length / totalLeads) * 100) : 
 return `
 <div>
 <div class="flex items-center justify-between text-xs mb-1">
-<span class="font-semibold text-slate-700">${esc(src)}</span>
+<span class="font-semibold text-slate-700">${src}</span>
 <span class="text-slate-500">${srcLeads.length} lead (${pct}%) • <strong class="text-emerald-700">${srcDeals} deal</strong></span>
 </div>
 <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
@@ -1850,14 +1723,8 @@ return `
 `;
 }).join('');
 
-// CS tanpa izin "lihat semua lead" hanya melihat performa dirinya sendiri
-const currentUser = getCurrentUser();
-const perfUsers = hasPermission('view_all_leads')
-? appState.users
-: appState.users.filter((u) => currentUser && u.id === currentUser.id);
-
 const csBody = document.getElementById('csPerformanceBody');
-csBody.innerHTML = perfUsers.map((u) => {
+csBody.innerHTML = appState.users.map((u) => {
 const csLeads = filteredLeads.filter((l) => l.cs_name === u.fullName);
 const csDeals = csLeads.filter((l) => l.status_pipeline === 'DP/Closing');
 const csOmzet = csDeals.reduce((a, b) => a + Number(b.estimasi_nilai || 0), 0);
@@ -1866,8 +1733,8 @@ const csConv = csLeads.length > 0 ? Math.round((csDeals.length / csLeads.length)
 return `
 <tr class="hover:bg-slate-50/80 transition">
 <td class="py-3 pr-3">
-<div class="font-semibold text-slate-900">${esc(u.fullName)}</div>
-<div class="text-[11px] text-slate-400">@${esc(u.username)}</div>
+<div class="font-semibold text-slate-900">${u.fullName}</div>
+<div class="text-[11px] text-slate-400">@${u.username}</div>
 </td>
 <td class="py-3 px-2 text-center font-semibold text-slate-700">${csLeads.length}</td>
 <td class="py-3 px-2 text-center font-semibold text-emerald-700">${csDeals.length}</td>
@@ -1883,13 +1750,13 @@ return `
 <div class="p-3 rounded-xl border border-slate-200/80 hover:border-brand-300 bg-slate-50/50 hover:bg-white transition flex items-center justify-between gap-3">
 <div class="min-w-0">
 <div class="flex items-center gap-2 flex-wrap">
-<span class="font-semibold text-sm text-slate-900 truncate">${esc(lead.nama_tamu)}</span>
-<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${tagClass}">${esc(tagText)}</span>
+<span class="font-semibold text-sm text-slate-900 truncate">${lead.nama_tamu}</span>
+<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${tagClass}">${tagText}</span>
 ${lead.unreadWa ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white wa-blink-badge">WA Baru</span>` : ''}
 </div>
-<p class="text-xs text-slate-500 truncate mt-0.5">${esc(lead.destinasi)} • ${esc(lead.pax)} pax • CS: ${esc(lead.cs_name)}</p>
+<p class="text-xs text-slate-500 truncate mt-0.5">${lead.destinasi} • ${lead.pax} pax • CS: ${lead.cs_name}</p>
 </div>
-<button type="button" onclick="openLeadDrawer('${esc(lead.id)}')" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-brand-500 hover:text-brand-700 text-xs font-semibold text-slate-700 shrink-0 transition">
+<button type="button" onclick="openLeadDrawer('${lead.id}')" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-brand-500 hover:text-brand-700 text-xs font-semibold text-slate-700 shrink-0 transition">
 Follow-up
 </button>
 </div>
@@ -1901,7 +1768,6 @@ Follow-up
 // =========================================================================
 function renderWaWebTab() {
 const user = getCurrentUser();
-if (!user) return;
 const officeWa = appState.fonnte?.officeWa || '+62 812-3456-7890';
 document.getElementById('waWebAccountSubtitle').textContent = `WA Kantor: ${officeWa} • Login: @${user.username}`;
 document.getElementById('waWebSenderTag').textContent = `@${user.username} (${user.fullName})`;
@@ -1940,17 +1806,17 @@ const lastMsg = thread[thread.length - 1];
 const isSelected = activeChatLeadId === lead.id;
 
 return `
-<button type="button" onclick="selectWaWebConversation('${esc(lead.id)}')" class="w-full text-left p-3.5 transition flex items-start justify-between gap-2.5 ${
+<button type="button" onclick="selectWaWebConversation('${lead.id}')" class="w-full text-left p-3.5 transition flex items-start justify-between gap-2.5 ${
 isSelected ? 'bg-brand-50/90' : lead.unreadWa ? 'bg-rose-50/80 hover:bg-rose-50' : 'bg-white hover:bg-slate-50'
 }">
 <div class="min-w-0 flex-1">
 <div class="flex items-center justify-between gap-2">
-<span class="font-bold text-sm text-slate-900 truncate">${esc(lead.nama_tamu)}</span>
-<span class="text-[10px] text-slate-400 shrink-0">${lastMsg ? esc(formatRelativeHours(lastMsg.timestamp)) : ''}</span>
+<span class="font-bold text-sm text-slate-900 truncate">${lead.nama_tamu}</span>
+<span class="text-[10px] text-slate-400 shrink-0">${lastMsg ? formatRelativeHours(lastMsg.timestamp) : ''}</span>
 </div>
-<p class="text-[11px] text-brand-700 font-medium truncate">${esc(lead.destinasi)} • FU ${lead.followUpCount || 0}/3</p>
+<p class="text-[11px] text-brand-700 font-medium truncate">${lead.destinasi} • FU ${lead.followUpCount || 0}/3</p>
 <p class="text-xs text-slate-500 truncate mt-0.5">
-${lastMsg ? (lastMsg.direction === 'out' ? `@${esc(lastMsg.senderUsername)}: ${esc(lastMsg.text)}` : esc(lastMsg.text)) : 'Belum ada pesan'}
+${lastMsg ? (lastMsg.direction === 'out' ? `@${lastMsg.senderUsername}: ${lastMsg.text}` : lastMsg.text) : 'Belum ada pesan'}
 </p>
 </div>
 ${lead.unreadWa ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white wa-blink-badge shrink-0">BARU</span>` : ''}
@@ -1963,12 +1829,11 @@ renderActiveWaWebPane();
 }
 
 function selectWaWebConversation(leadId) {
-const lead = getAccessibleLeadById(leadId);
+const lead = appState.leads.find((l) => l.id === leadId);
 if (!lead) return;
 
 activeChatLeadId = lead.id;
 if (lead.unreadWa) {
-// Tanda "belum dibuka" hanya hilang setelah chat benar-benar dibuka oleh CS
 lead.unreadWa = false;
 saveState();
 }
@@ -1981,7 +1846,7 @@ const msgInput = document.getElementById('waWebMessageInput');
 const sendBtn = document.getElementById('waWebSendBtn');
 const bodyEl = document.getElementById('waWebMessagesBody');
 
-const lead = getAccessibleLeadById(activeChatLeadId);
+const lead = appState.leads.find((l) => l.id === activeChatLeadId);
 if (!lead) {
 headerActions.classList.add('hidden');
 msgInput.disabled = true;
@@ -2004,7 +1869,7 @@ const messages = appState.chats
 .sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
 
 if (messages.length === 0) {
-bodyEl.innerHTML = `<div class="text-center text-xs text-slate-500 py-12">Belum ada riwayat chat dengan ${esc(lead.nama_tamu)}. Mulai kirim pesan di bawah.</div>`;
+bodyEl.innerHTML = `<div class="text-center text-xs text-slate-500 py-12">Belum ada riwayat chat dengan ${lead.nama_tamu}. Mulai kirim pesan di bawah.</div>`;
 return;
 }
 
@@ -2014,10 +1879,10 @@ return `
 <div class="flex flex-col items-end">
 <div class="max-w-[78%] rounded-2xl rounded-br-sm bg-brand-600 text-white px-3.5 py-2 text-xs shadow-2xs space-y-1">
 <div class="flex items-center justify-between gap-3 text-[10px] font-semibold text-brand-100">
-<span>@${esc(msg.senderUsername)} (${esc(msg.senderName)})</span>
-<span>${esc(formatRelativeHours(msg.timestamp))}</span>
+<span>@${msg.senderUsername} (${msg.senderName})</span>
+<span>${formatRelativeHours(msg.timestamp)}</span>
 </div>
-<p class="leading-relaxed text-white">${esc(msg.text)}</p>
+<p class="leading-relaxed text-white">${msg.text}</p>
 </div>
 </div>
 `;
@@ -2026,88 +1891,16 @@ return `
 <div class="flex flex-col items-start">
 <div class="max-w-[78%] rounded-2xl rounded-bl-sm bg-white border border-slate-200 text-slate-800 px-3.5 py-2 text-xs shadow-2xs space-y-1">
 <div class="flex items-center justify-between gap-3 text-[10px] font-semibold text-slate-500">
-<span>${esc(msg.senderName || lead.nama_tamu)}</span>
-<span>${esc(formatRelativeHours(msg.timestamp))}</span>
+<span>${msg.senderName || lead.nama_tamu}</span>
+<span>${formatRelativeHours(msg.timestamp)}</span>
 </div>
-<p class="leading-relaxed text-slate-800">${esc(msg.text)}</p>
+<p class="leading-relaxed text-slate-800">${msg.text}</p>
 </div>
 </div>
 `;
 }).join('');
 
 bodyEl.scrollTop = bodyEl.scrollHeight;
-}
-
-// Simulasi webhook Fonnte (di produksi dijalankan oleh Apps Script doPost)
-function receiveIncomingWa({ phone, name, text }) {
-const nowIso = new Date().toISOString();
-const normalized = normalizeWaPhone(phone);
-let lead = appState.leads.find((l) => normalizeWaPhone(l.no_wa) === normalized);
-
-if (!lead) {
-lead = {
-id: nextLeadId(),
-createdAt: nowIso,
-updatedAt: nowIso,
-nama_tamu: name || phone,
-no_wa: phone,
-asal_kota: '-',
-destinasi: '(Belum diisi - isi manual)',
-tgl_tour: addDaysISO(14),
-pax: 1,
-sumber_lead: 'WhatsApp',
-cs_name: pickNextRotationCs(),
-status_pipeline: 'Baru Masuk',
-followUpCount: 0,
-unreadWa: true,
-estimasi_nilai: 0,
-status_bayar: 'Belum DP',
-tgl_followup: getTodayISO(),
-ops: { pax: false, armada: false, jadwal: false }
-};
-appState.leads.unshift(lead);
-}
-
-lead.updatedAt = nowIso;
-// Jika CS sedang membuka chat ini di layar, otomatis dianggap sudah dibuka
-const viewingNow = activeTab === 'chatwa' && activeChatLeadId === lead.id && getAccessibleLeadById(lead.id);
-lead.unreadWa = !viewingNow;
-
-appState.chats.push({
-id: 'MSG-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-leadId: lead.id,
-direction: 'in',
-senderUsername: 'tamu',
-senderName: lead.nama_tamu,
-text,
-timestamp: nowIso
-});
-
-saveState();
-renderAll();
-if (lead.unreadWa) playNotificationTone();
-return lead;
-}
-window.receiveIncomingWa = receiveIncomingWa;
-
-// Kirim ke Fonnte (jika token diisi). Gagal kirim tidak menghapus pesan dari riwayat CRM.
-async function sendViaFonnte(phone, message) {
-const token = appState.fonnte?.token;
-if (!token) return { ok: false, reason: 'no-token' };
-try {
-const body = new FormData();
-body.append('target', normalizeWaPhone(phone));
-body.append('message', message);
-const res = await fetch('https://api.fonnte.com/send', {
-method: 'POST',
-headers: { Authorization: token },
-body
-});
-const data = await res.json().catch(() => ({}));
-return { ok: res.ok && data.status !== false, data };
-} catch (err) {
-return { ok: false, reason: 'network' };
-}
 }
 
 // =========================================================================
@@ -2135,26 +1928,26 @@ return `
 <div class="flex items-start justify-between gap-2">
 <div>
 <div class="flex items-center gap-2">
-<span class="font-mono text-[11px] text-slate-400">${esc(lead.id)}</span>
-<span class="font-bold text-slate-900 text-sm">${esc(lead.nama_tamu)}</span>
+<span class="font-mono text-[11px] text-slate-400">${lead.id}</span>
+<span class="font-bold text-slate-900 text-sm">${lead.nama_tamu}</span>
 ${lead.unreadWa ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white wa-blink-badge">WA Baru</span>` : ''}
 </div>
-<p class="text-xs text-slate-500">${esc(lead.no_wa)} • ${esc(lead.asal_kota || '-')}</p>
+<p class="text-xs text-slate-500">${lead.no_wa} • ${lead.asal_kota || '-'}</p>
 </div>
-<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${stage.badgeClass}">${esc(stage.label)}</span>
+<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${stage.badgeClass}">${stage.label}</span>
 </div>
 
 <div class="text-xs text-slate-700 flex flex-wrap items-center gap-x-3 gap-y-1">
-<span class="font-semibold">${esc(lead.destinasi)}</span>
-<span>• ${esc(lead.pax)} pax</span>
+<span class="font-semibold">${lead.destinasi}</span>
+<span>• ${lead.pax} pax</span>
 <span>• FU: <strong>${fuCount}/3</strong></span>
 </div>
 
 <div class="flex items-center justify-between pt-2 border-t border-slate-200/60 text-xs">
-<span class="font-bold text-slate-900">${formatIDR(lead.estimasi_nilai)} • ${esc(lead.status_bayar)}</span>
+<span class="font-bold text-slate-900">${formatIDR(lead.estimasi_nilai)} • ${lead.status_bayar}</span>
 <div class="flex items-center gap-1.5">
-<button type="button" onclick="openChatForLead('${esc(lead.id)}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold">Chat</button>
-<button type="button" onclick="openLeadDrawer('${esc(lead.id)}')" class="px-3 py-1.5 rounded-lg bg-brand-600 text-white font-semibold">Detail</button>
+<button type="button" onclick="openChatForLead('${lead.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold">Chat</button>
+<button type="button" onclick="openLeadDrawer('${lead.id}')" class="px-3 py-1.5 rounded-lg bg-brand-600 text-white font-semibold">Detail</button>
 </div>
 </div>
 </div>
@@ -2164,7 +1957,7 @@ ${lead.unreadWa ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-r
 desktopBody.innerHTML = sortedLeads.map((lead) => {
 const stage = getStageMeta(lead.status_pipeline);
 const fuCount = Number(lead.followUpCount || 0);
-const canCancel = fuCount >= MIN_FU_TO_CANCEL;
+const canCancel = fuCount >= 3;
 const payBadge =
 lead.status_bayar === 'Lunas'
 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -2176,26 +1969,25 @@ return `
 <tr class="${lead.unreadWa ? 'bg-rose-50/50' : 'hover:bg-slate-50/90'} transition">
 <td class="py-3 px-3">
 <div class="flex items-center gap-1.5">
-<span class="font-semibold text-slate-900">${esc(lead.nama_tamu)}</span>
+<span class="font-semibold text-slate-900">${lead.nama_tamu}</span>
 ${lead.unreadWa ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white wa-blink-badge">WA Baru</span>` : ''}
 </div>
-<div class="text-xs text-slate-500">${esc(lead.no_wa)} • ${esc(lead.asal_kota || '-')}</div>
+<div class="text-xs text-slate-500">${lead.no_wa} • ${lead.asal_kota || '-'}</div>
 </td>
 <td class="py-3 px-3">
-<div class="font-medium text-slate-800">${esc(lead.destinasi)}</div>
-<div class="text-[11px] text-slate-400">${esc(lead.sumber_lead)}</div>
+<div class="font-medium text-slate-800">${lead.destinasi}</div>
+<div class="text-[11px] text-slate-400">${lead.sumber_lead}</div>
 </td>
 <td class="py-3 px-3 text-xs">
-<div class="font-medium text-slate-800">${esc(formatShortDate(lead.tgl_tour))}</div>
-<div class="text-slate-500">${esc(lead.pax)} pax • ${formatIDR(lead.estimasi_nilai)}</div>
+<div class="font-medium text-slate-800">${formatShortDate(lead.tgl_tour)}</div>
+<div class="text-slate-500">${lead.pax} pax • ${formatIDR(lead.estimasi_nilai)}</div>
 </td>
 <td class="py-3 px-3">
-<select onchange="quickUpdateStatus('${esc(lead.id)}', this.value)" class="px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer focus:outline-none ${stage.badgeClass}">
+<select onchange="quickUpdateStatus('${lead.id}', this.value)" class="px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer focus:outline-none ${stage.badgeClass}">
 ${PIPELINE_STAGES.map((s) => {
-const locked = s.key === CANCEL_STATUS && !canCancel && lead.status_pipeline !== CANCEL_STATUS;
-const disabledAttr = locked ? 'disabled' : '';
-const suffix = locked ? ' (Min 3x FU)' : '';
-return `<option value="${esc(s.key)}" ${s.key === lead.status_pipeline ? 'selected' : ''} ${disabledAttr}>${esc(s.label)}${suffix}</option>`;
+const disabledAttr = s.key === 'Tamu Batal / Belum Deal' && !canCancel ? 'disabled' : '';
+const suffix = s.key === 'Tamu Batal / Belum Deal' && !canCancel ? ' (Min 3x FU)' : '';
+return `<option value="${s.key}" ${s.key === lead.status_pipeline ? 'selected' : ''} ${disabledAttr}>${s.label}${suffix}</option>`;
 }).join('')}
 </select>
 </td>
@@ -2204,19 +1996,19 @@ return `<option value="${esc(s.key)}" ${s.key === lead.status_pipeline ? 'select
 <span class="px-2 py-0.5 rounded-md font-bold ${fuCount >= 3 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">
 ${fuCount}/3
 </span>
-<button type="button" onclick="incrementLeadFollowup('${esc(lead.id)}')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-brand-100 text-slate-700 hover:text-brand-800 font-bold" title="Tambah 1x Follow-up">+1</button>
+<button type="button" onclick="incrementLeadFollowup('${lead.id}')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-brand-100 text-slate-700 hover:text-brand-800 font-bold" title="Tambah 1x Follow-up">+1</button>
 </div>
 </td>
 <td class="py-3 px-3">
-<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${payBadge}">${esc(lead.status_bayar)}</span>
+<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${payBadge}">${lead.status_bayar}</span>
 </td>
-<td class="py-3 px-3 text-xs font-medium text-slate-700">${esc(lead.cs_name)}</td>
+<td class="py-3 px-3 text-xs font-medium text-slate-700">${lead.cs_name}</td>
 <td class="py-3 px-3 text-right">
 <div class="inline-flex items-center gap-1.5">
-<button type="button" onclick="openChatForLead('${esc(lead.id)}')" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:border-brand-500 text-xs font-semibold text-slate-700 transition">
+<button type="button" onclick="openChatForLead('${lead.id}')" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:border-brand-500 text-xs font-semibold text-slate-700 transition">
 Chat
 </button>
-<button type="button" onclick="openLeadDrawer('${esc(lead.id)}')" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-brand-500 hover:text-brand-700 text-xs font-semibold text-slate-700 transition">
+<button type="button" onclick="openLeadDrawer('${lead.id}')" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-brand-500 hover:text-brand-700 text-xs font-semibold text-slate-700 transition">
 Kelola
 </button>
 </div>
@@ -2246,18 +2038,18 @@ return `
 <div class="p-4 rounded-xl border border-slate-200/80 bg-slate-50/50 flex flex-col justify-between gap-3">
 <div class="space-y-1.5">
 <div class="flex items-center justify-between gap-2">
-<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass}">${esc(badge)}</span>
+<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass}">${badge}</span>
 <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-white border border-slate-200 text-slate-700">FU ${fuCount}/3</span>
 </div>
-<h3 class="font-bold text-slate-900 text-base">${esc(lead.nama_tamu)}</h3>
-<p class="text-xs text-slate-600">${esc(lead.no_wa)} • ${esc(lead.destinasi)} (${esc(lead.pax)} pax)</p>
-<p class="text-xs font-semibold text-slate-800">${formatIDR(lead.estimasi_nilai)} • CS: ${esc(lead.cs_name)}</p>
+<h3 class="font-bold text-slate-900 text-base">${lead.nama_tamu}</h3>
+<p class="text-xs text-slate-600">${lead.no_wa} • ${lead.destinasi} (${lead.pax} pax)</p>
+<p class="text-xs font-semibold text-slate-800">${formatIDR(lead.estimasi_nilai)} • CS: ${lead.cs_name}</p>
 </div>
 <div class="flex items-center gap-2">
-<button type="button" onclick="incrementLeadFollowup('${esc(lead.id)}')" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition">
+<button type="button" onclick="incrementLeadFollowup('${lead.id}')" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition">
 +1 FU
 </button>
-<button type="button" onclick="openLeadDrawer('${esc(lead.id)}')" class="flex-1 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">
+<button type="button" onclick="openLeadDrawer('${lead.id}')" class="flex-1 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">
 Kelola / Catat Hasil
 </button>
 </div>
@@ -2268,46 +2060,41 @@ Kelola / Catat Hasil
 
 function renderMasterUsersAndRoles() {
 const usersListEl = document.getElementById('masterUsersList');
-const rolesListEl = document.getElementById('masterRolesList');
-if (!hasPermission('manage_users_roles')) {
-usersListEl.innerHTML = '';
-rolesListEl.innerHTML = '';
-return;
-}
-
 usersListEl.innerHTML = appState.users.map((u) => {
+const role = getUserRole(u);
 const isCurrent = u.id === appState.currentUserId;
 return `
 <div class="p-3 rounded-xl border ${isCurrent ? 'border-brand-300 bg-brand-50/40' : 'border-slate-200/80 bg-slate-50/50'} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
 <div>
 <div class="flex items-center gap-2">
-<span class="font-semibold text-sm text-slate-900">${esc(u.fullName)}</span>
-<span class="text-xs font-mono text-brand-700">@${esc(u.username)}</span>
+<span class="font-semibold text-sm text-slate-900">${u.fullName}</span>
+<span class="text-xs font-mono text-brand-700">@${u.username}</span>
 ${isCurrent ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-600 text-white">Sedang Login</span>` : ''}
 </div>
 <div class="text-xs text-slate-500 mt-0.5">
-Password: <code class="font-mono bg-white px-1 rounded border border-slate-200">${esc(u.password)}</code> • Rotasi WA: ${u.activeRotation ? 'Aktif' : 'Nonaktif'}
+Password: <code class="font-mono bg-white px-1 rounded border border-slate-200">${u.password}</code> • Rotasi WA: ${u.activeRotation ? 'Aktif' : 'Nonaktif'}
 </div>
 </div>
 <div class="flex items-center gap-2">
-<select onchange="changeUserRole('${esc(u.id)}', this.value)" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700">
-${appState.roles.map((r) => `<option value="${esc(r.id)}" ${r.id === u.roleId ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}
+<select onchange="changeUserRole('${u.id}', this.value)" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700">
+${appState.roles.map((r) => `<option value="${r.id}" ${r.id === u.roleId ? 'selected' : ''}>${r.name}</option>`).join('')}
 </select>
 </div>
 </div>
 `;
 }).join('');
 
+const rolesListEl = document.getElementById('masterRolesList');
 rolesListEl.innerHTML = appState.roles.map((r) => `
 <div class="p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 space-y-1.5">
 <div class="flex items-center justify-between gap-2">
-<span class="font-bold text-sm text-slate-900">${esc(r.name)}</span>
-<button type="button" onclick="openEditRoleModal('${esc(r.id)}')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-brand-500 text-xs font-semibold text-slate-700">
+<span class="font-bold text-sm text-slate-900">${r.name}</span>
+<button type="button" onclick="openEditRoleModal('${r.id}')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-brand-500 text-xs font-semibold text-slate-700">
 Ubah Izin
 </button>
 </div>
 <p class="text-[11px] text-slate-500 leading-relaxed">
-${r.permissions.length} fitur aktif: ${esc(r.permissions.map((pk) => ALL_PERMISSIONS.find((x) => x.key === pk)?.label || pk).join(', '))}
+${r.permissions.length} fitur aktif: ${r.permissions.map((pk) => ALL_PERMISSIONS.find((x) => x.key === pk)?.label || pk).join(', ')}
 </p>
 </div>
 `).join('');
@@ -2317,15 +2104,9 @@ ${r.permissions.length} fitur aktif: ${esc(r.permissions.map((pk) => ALL_PERMISS
 // 9. AKSI INTERAKTIF: FOLLOW-UP 3X, STATUS BATAL, CHAT, USER/ROLE, REKAP
 // =========================================================================
 function incrementLeadFollowup(leadId) {
-const lead = getAccessibleLeadById(leadId);
+const lead = appState.leads.find((l) => l.id === leadId);
 if (!lead) return;
 const user = getCurrentUser();
-
-if (lead.status_pipeline === CANCEL_STATUS) {
-showToast(`${lead.nama_tamu} berstatus Tamu Batal / Belum Deal. Ubah status dulu jika ingin follow-up lagi.`);
-return;
-}
-
 lead.followUpCount = Number(lead.followUpCount || 0) + 1;
 if (lead.status_pipeline === 'Baru Masuk') {
 lead.status_pipeline = 'Follow-up';
@@ -2333,7 +2114,7 @@ lead.status_pipeline = 'Follow-up';
 lead.updatedAt = new Date().toISOString();
 
 appState.logs.unshift({
-id: 'LOG-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+id: 'LOG-' + Date.now(),
 leadId: lead.id,
 timestamp: new Date().toISOString(),
 cs: `${user.fullName} (@${user.username})`,
@@ -2348,18 +2129,18 @@ updateDrawerFollowupDisplay(lead);
 renderDrawerActivities(lead.id);
 }
 showToast(
-lead.followUpCount >= MIN_FU_TO_CANCEL
+lead.followUpCount >= 3
 ? `Follow-up ke-${lead.followUpCount} tercatat. Status Tamu Batal / Belum Deal kini terbuka.`
 : `Follow-up ke-${lead.followUpCount}/3 berhasil dicatat.`
 );
 }
 
 function quickUpdateStatus(leadId, newStatus) {
-const lead = getAccessibleLeadById(leadId);
+const lead = appState.leads.find((l) => l.id === leadId);
 if (!lead) return;
 const fuCount = Number(lead.followUpCount || 0);
 
-if (newStatus === CANCEL_STATUS && fuCount < MIN_FU_TO_CANCEL) {
+if (newStatus === 'Tamu Batal / Belum Deal' && fuCount < 3) {
 showToast(`Gagal: Minimal 3x follow-up sebelum ubah ke Tamu Batal (Saat ini: ${fuCount}/3)`);
 renderAll();
 return;
@@ -2369,12 +2150,11 @@ const oldStatus = lead.status_pipeline;
 lead.status_pipeline = newStatus;
 lead.updatedAt = new Date().toISOString();
 
-const user = getCurrentUser();
 appState.logs.unshift({
-id: 'LOG-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+id: 'LOG-' + Date.now(),
 leadId: lead.id,
 timestamp: new Date().toISOString(),
-cs: `${user.fullName} (@${user.username})`,
+cs: getCurrentUser().fullName,
 note: `Status diubah dari "${oldStatus}" menjadi "${newStatus}" (Total FU: ${fuCount}x).`,
 nextFollowup: lead.tgl_followup
 });
@@ -2391,17 +2171,16 @@ selectWaWebConversation(leadId);
 
 function updateDrawerFollowupDisplay(lead) {
 const fuCount = Number(lead.followUpCount || 0);
-const canCancel = fuCount >= MIN_FU_TO_CANCEL;
+const canCancel = fuCount >= 3;
 document.getElementById('drawerFuCounterBadge').textContent = `Follow-up: ${fuCount}/3`;
 document.getElementById('drawerFuProgressText').textContent = `${fuCount} dari 3 kali`;
 
 const statusSelect = document.getElementById('drawerStatusSelect');
 const currentVal = statusSelect.value || lead.status_pipeline;
 statusSelect.innerHTML = PIPELINE_STAGES.map((s) => {
-const locked = s.key === CANCEL_STATUS && !canCancel && lead.status_pipeline !== CANCEL_STATUS;
-const disabledAttr = locked ? 'disabled' : '';
-const suffix = locked ? ' (Terkunci - Min 3x FU)' : '';
-return `<option value="${esc(s.key)}" ${s.key === currentVal ? 'selected' : ''} ${disabledAttr}>${esc(s.label)}${suffix}</option>`;
+const disabledAttr = s.key === 'Tamu Batal / Belum Deal' && !canCancel ? 'disabled' : '';
+const suffix = s.key === 'Tamu Batal / Belum Deal' && !canCancel ? ' (Terkunci - Min 3x FU)' : '';
+return `<option value="${s.key}" ${s.key === currentVal ? 'selected' : ''} ${disabledAttr}>${s.label}${suffix}</option>`;
 }).join('');
 
 document.getElementById('drawerBatalRuleHint').textContent = canCancel
@@ -2410,7 +2189,7 @@ document.getElementById('drawerBatalRuleHint').textContent = canCancel
 }
 
 function openLeadDrawer(leadId) {
-const lead = getAccessibleLeadById(leadId);
+const lead = appState.leads.find((l) => l.id === leadId);
 if (!lead) return;
 
 activeDrawerLeadId = lead.id;
@@ -2426,9 +2205,9 @@ document.getElementById('drawerTourDateInput').value = lead.tgl_tour || '';
 document.getElementById('drawerFollowupDateInput').value = lead.tgl_followup || '';
 document.getElementById('drawerNoteInput').value = '';
 
-document.getElementById('drawerStatusSelect').innerHTML = '';
-document.getElementById('drawerStatusSelect').innerHTML = `<option value="${esc(lead.status_pipeline)}" selected>${esc(lead.status_pipeline)}</option>`;
+document.getElementById('drawerStatusSelect').value = lead.status_pipeline;
 updateDrawerFollowupDisplay(lead);
+document.getElementById('drawerStatusSelect').value = lead.status_pipeline;
 
 document.getElementById('opsPaxCheck').checked = Boolean(lead.ops?.pax);
 document.getElementById('opsArmadaCheck').checked = Boolean(lead.ops?.armada);
@@ -2468,11 +2247,11 @@ return;
 container.innerHTML = items.map((item) => `
 <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 text-xs space-y-1">
 <div class="flex items-center justify-between text-slate-400">
-<span class="font-semibold text-slate-700">${esc(item.cs)}</span>
-<span>${esc(formatRelativeHours(item.timestamp))}</span>
+<span class="font-semibold text-slate-700">${item.cs}</span>
+<span>${formatRelativeHours(item.timestamp)}</span>
 </div>
-<p class="text-slate-700 leading-relaxed">${esc(item.note)}</p>
-${item.nextFollowup ? `<div class="text-[11px] text-brand-700 font-medium">Next Follow-up: ${esc(formatShortDate(item.nextFollowup))}</div>` : ''}
+<p class="text-slate-700 leading-relaxed">${item.note}</p>
+${item.nextFollowup ? `<div class="text-[11px] text-brand-700 font-medium">Next Follow-up: ${formatShortDate(item.nextFollowup)}</div>` : ''}
 </div>
 `).join('');
 }
@@ -2482,20 +2261,13 @@ const today = getTodayISO();
 const todayLeads = appState.leads.filter((l) => String(l.createdAt || '').slice(0, 10) === today);
 const closingLeads = appState.leads.filter((l) => l.status_pipeline === 'DP/Closing');
 const totalOmzet = closingLeads.reduce((a, b) => a + Number(b.estimasi_nilai || 0), 0);
-const batalCount = appState.leads.filter((l) => l.status_pipeline === CANCEL_STATUS).length;
-
-const isToday = (iso) => String(iso || '').slice(0, 10) === today ||
-(iso && new Date(new Date(iso).getTime() - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 10) === today);
-
-const todayFuLogs = appState.logs.filter((lg) => /\[Follow-up ke-/.test(lg.note || '') && isToday(lg.timestamp));
-const todayChatOut = appState.chats.filter((m) => m.direction === 'out' && isToday(m.timestamp));
+const batalCount = appState.leads.filter((l) => l.status_pipeline === 'Tamu Batal / Belum Deal').length;
 
 const csLines = appState.users.map((u) => {
 const owned = appState.leads.filter((l) => l.cs_name === u.fullName);
 const deals = owned.filter((l) => l.status_pipeline === 'DP/Closing').length;
-const fuToday = todayFuLogs.filter((lg) => String(lg.cs).includes(`@${u.username}`) || lg.cs === u.fullName).length;
-const replyToday = todayChatOut.filter((m) => m.senderUsername === u.username).length;
-return `- ${u.fullName} (@${u.username}): ${owned.length} lead | FU hari ini ${fuToday}x | balas WA ${replyToday}x | ${deals} deal`;
+const totalFu = owned.reduce((sum, l) => sum + Number(l.followUpCount || 0), 0);
+return `- ${u.fullName} (@${u.username}): ${owned.length} lead | ${totalFu}x FU | ${deals} deal`;
 }).join('\n');
 
 return [
@@ -2503,7 +2275,6 @@ return [
 `Jam Rekap: ${appState.recapSettings?.time || '21:00'}`,
 `------------------------------------`,
 `• Lead Masuk Hari Ini : ${todayLeads.length} lead`,
-`• Follow-up Hari Ini : ${todayFuLogs.length}x`,
 `• Total Lead Aktif : ${appState.leads.length} lead`,
 `• Total Closing / DP : ${closingLeads.length} deal (${formatIDR(totalOmzet)})`,
 `• Tamu Batal/Blm Deal : ${batalCount} lead`,
@@ -2539,28 +2310,13 @@ applyRoleVisibility();
 // 10. EVENT LISTENERS
 // =========================================================================
 document.querySelectorAll('[data-nav]').forEach((btn) => {
-btn.addEventListener('click', () => {
-const tab = btn.getAttribute('data-nav');
-const permMap = { dashboard: 'view_dashboard', chatwa: 'view_chat_wa', leads: 'view_leads', followup: 'view_followup', master: 'manage_users_roles' };
-if (!hasPermission(permMap[tab])) {
-showToast('Akun Anda tidak memiliki akses ke menu ini.');
-return;
-}
-switchNavigation(tab);
-});
+btn.addEventListener('click', () => switchNavigation(btn.getAttribute('data-nav')));
 });
 
-document.getElementById('viewAllLeadsFromPipeline').addEventListener('click', () => {
-if (hasPermission('view_leads')) switchNavigation('leads');
-else showToast('Akun Anda tidak memiliki akses ke menu Leads.');
-});
+document.getElementById('viewAllLeadsFromPipeline').addEventListener('click', () => switchNavigation('leads'));
 
 // Persistent Alert Bar Actions
 document.getElementById('openUnreadChatNowBtn').addEventListener('click', () => {
-if (!hasPermission('view_chat_wa')) {
-showToast('Akun Anda tidak memiliki akses ke menu Chat WA.');
-return;
-}
 const firstUnread = getAccessibleLeads().find((l) => l.unreadWa);
 switchNavigation('chatwa');
 if (firstUnread) selectWaWebConversation(firstUnread.id);
@@ -2568,27 +2324,31 @@ if (firstUnread) selectWaWebConversation(firstUnread.id);
 
 document.getElementById('toggleAlertSoundBtn').addEventListener('click', (e) => {
 alertSoundMuted = !alertSoundMuted;
-e.currentTarget.textContent = alertSoundMuted ? 'Suara: Mute' : 'Suara: Aktif';
+e.target.textContent = alertSoundMuted ? 'Suara: Mute' : 'Suara: Aktif';
 });
 
 // Simulate Incoming WA (Triggers Persistent Blink & Sound)
 document.getElementById('simulateIncomingWaBtn').addEventListener('click', () => {
-const candidates = getAccessibleLeads().filter((l) => l.status_pipeline !== CANCEL_STATUS);
-if (candidates.length === 0) {
-showToast('Tidak ada lead yang bisa menerima simulasi WA masuk untuk akun ini.');
-return;
-}
-const target = candidates[Math.floor(Math.random() * candidates.length)];
-const lead = receiveIncomingWa({
-phone: target.no_wa,
-name: target.nama_tamu,
-text: `Halo kak, izin tanya update jadwal & rincian invoice untuk ${target.destinasi} ya.`
+const nowIso = new Date().toISOString();
+const targetLead = appState.leads[0];
+if (!targetLead) return;
+
+targetLead.unreadWa = true;
+targetLead.updatedAt = nowIso;
+appState.chats.push({
+id: 'MSG-' + Date.now(),
+leadId: targetLead.id,
+direction: 'in',
+senderUsername: 'tamu',
+senderName: targetLead.nama_tamu,
+text: `Halo kak, izin tanya update jadwal & rincian invoice untuk ${targetLead.destinasi} ya.`,
+timestamp: nowIso
 });
-showToast(
-lead.unreadWa
-? `WA baru masuk dari ${lead.nama_tamu}! Notifikasi tetap kedip & bunyi sampai chat dibuka.`
-: `WA baru dari ${lead.nama_tamu} masuk ke chat yang sedang terbuka.`
-);
+
+saveState();
+renderAll();
+playNotificationTone();
+showToast(`WA baru masuk dari ${targetLead.nama_tamu}! Notifikasi tetap kedip sampai chat dibuka.`);
 });
 
 // Filter & Search Events
@@ -2629,7 +2389,7 @@ showToast('Filter direset');
 document.getElementById('waWebSearchInput').addEventListener('input', renderWaWebTab);
 document.getElementById('waWebUnreadOnlyBtn').addEventListener('click', (e) => {
 waWebUnreadOnly = !waWebUnreadOnly;
-e.currentTarget.className = waWebUnreadOnly
+e.target.className = waWebUnreadOnly
 ? 'px-2.5 py-1.5 rounded-xl border border-rose-300 bg-rose-50 text-[11px] font-bold text-rose-700 shrink-0'
 : 'px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 shrink-0';
 renderWaWebTab();
@@ -2642,57 +2402,44 @@ document.getElementById('waWebOpenLeadBtn').addEventListener('click', () => {
 if (activeChatLeadId) openLeadDrawer(activeChatLeadId);
 });
 
-document.getElementById('waWebComposerForm').addEventListener('submit', async (e) => {
+document.getElementById('waWebComposerForm').addEventListener('submit', (e) => {
 e.preventDefault();
 if (!activeChatLeadId) return;
-const lead = getAccessibleLeadById(activeChatLeadId);
+const lead = appState.leads.find((l) => l.id === activeChatLeadId);
 if (!lead) return;
 
 const input = document.getElementById('waWebMessageInput');
-const rawText = input.value.trim();
-if (!rawText) return;
+const text = input.value.trim();
+if (!text) return;
 
 const user = getCurrentUser();
-const includeTag = document.getElementById('waWebIncludeTagCheck').checked;
-// Jika dicentang, pesan yang dikirim ke tamu diberi tag CS pengirim
-const outgoingText = includeTag ? `*[${user.fullName} - CS]*\n${rawText}` : rawText;
 const nowIso = new Date().toISOString();
 
 appState.chats.push({
-id: 'MSG-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+id: 'MSG-' + Date.now(),
 leadId: lead.id,
 direction: 'out',
 senderUsername: user.username,
 senderName: user.fullName,
-text: rawText,
+text,
 timestamp: nowIso
 });
 
 lead.unreadWa = false;
 lead.updatedAt = nowIso;
 appState.logs.unshift({
-id: 'LOG-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+id: 'LOG-' + Date.now(),
 leadId: lead.id,
 timestamp: nowIso,
 cs: `${user.fullName} (@${user.username})`,
-note: `[Chat WA] @${user.username} membalas: "${rawText}"`,
+note: `[Chat WA] @${user.username} membalas: "${text}"`,
 nextFollowup: lead.tgl_followup
 });
 
 input.value = '';
 saveState();
 renderAll();
-
-if (appState.fonnte?.token) {
-const result = await sendViaFonnte(lead.no_wa, outgoingText);
-showToast(
-result.ok
-? `Pesan WA terkirim ke ${lead.nama_tamu} sebagai @${user.username}`
-: 'Pesan tersimpan di CRM, tetapi gagal dikirim via Fonnte. Cek token / gunakan webhook Apps Script.'
-);
-} else {
-showToast(`Pesan tersimpan (mode demo, belum terhubung Fonnte) sebagai @${user.username}`);
-}
+showToast(`Pesan WA terkirim sebagai @${user.username}`);
 });
 
 // Drawer Events
@@ -2703,10 +2450,6 @@ if (activeDrawerLeadId) incrementLeadFollowup(activeDrawerLeadId);
 });
 document.getElementById('drawerJumpToWaWebBtn').addEventListener('click', () => {
 const id = activeDrawerLeadId;
-if (!hasPermission('view_chat_wa')) {
-showToast('Akun Anda tidak memiliki akses ke menu Chat WA.');
-return;
-}
 closeLeadDrawer();
 if (id) openChatForLead(id);
 });
@@ -2718,17 +2461,16 @@ document.getElementById(id).addEventListener('change', updateDrawerOpsScore);
 document.getElementById('updateLeadForm').addEventListener('submit', (e) => {
 e.preventDefault();
 if (!activeDrawerLeadId) return;
-const lead = getAccessibleLeadById(activeDrawerLeadId);
+const lead = appState.leads.find((l) => l.id === activeDrawerLeadId);
 if (!lead) return;
 
 const nextStatus = document.getElementById('drawerStatusSelect').value;
 const fuCount = Number(lead.followUpCount || 0);
-if (nextStatus === CANCEL_STATUS && fuCount < MIN_FU_TO_CANCEL && lead.status_pipeline !== CANCEL_STATUS) {
+if (nextStatus === 'Tamu Batal / Belum Deal' && fuCount < 3) {
 showToast(`Status Tamu Batal / Belum Deal membutuhkan minimal 3x follow-up (saat ini ${fuCount}/3).`);
 return;
 }
 
-const user = getCurrentUser();
 const nextCs = document.getElementById('drawerCsSelect').value;
 const nextDest = document.getElementById('drawerDestinationInput').value.trim();
 const nextPax = Math.max(1, Number(document.getElementById('drawerPaxInput').value || 1));
@@ -2754,10 +2496,10 @@ jadwal: document.getElementById('opsJadwalCheck').checked
 lead.updatedAt = new Date().toISOString();
 
 appState.logs.unshift({
-id: 'LOG-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+id: 'LOG-' + Date.now(),
 leadId: lead.id,
 timestamp: new Date().toISOString(),
-cs: `${user.fullName} (@${user.username})`,
+cs: nextCs,
 note: noteText || `Update lead: ${nextStatus}, paket ${lead.destinasi}, ${nextPay}.`,
 nextFollowup
 });
@@ -2770,64 +2512,37 @@ showToast(`Data ${lead.nama_tamu} berhasil disimpan`);
 
 // Login Nama & Password Modal
 const waLoginModal = document.getElementById('waLoginModal');
-
-function setLoginModalLocked(locked) {
-forceLogin = locked;
-const closeBtn = document.getElementById('closeWaLoginBtn');
-const cancelBtn = document.getElementById('cancelWaLoginBtn');
-closeBtn.classList.toggle('hidden', locked);
-cancelBtn.classList.toggle('hidden', locked);
-// Saat belum login, tutup total isi CRM di belakang modal
-waLoginModal.style.backgroundColor = locked ? '#f1f5f9' : '';
-waLoginModal.style.backdropFilter = locked ? 'none' : '';
-}
-
 function openLoginModal() {
 const quickList = document.getElementById('quickCsSwitchList');
 quickList.innerHTML = appState.users.map((u) => {
 const r = getUserRole(u);
 return `
-<button type="button" data-fill-user="${esc(u.username)}" class="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 text-left transition">
-<div class="text-xs font-bold text-slate-900">${esc(u.fullName)}</div>
-<div class="text-[10px] text-slate-500">${esc(r ? r.name : '-')}</div>
+<button type="button" data-fill-user="${u.username}" data-fill-pass="${u.password}" class="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 text-left transition">
+<div class="text-xs font-bold text-slate-900">${u.fullName}</div>
+<div class="text-[10px] text-slate-500">${r.name}</div>
 </button>
 `;
 }).join('');
 
-// Tombol akun demo hanya mengisi username; password demo default tetap "1234"
 quickList.querySelectorAll('[data-fill-user]').forEach((btn) => {
 btn.addEventListener('click', () => {
 document.getElementById('loginUsernameInput').value = btn.getAttribute('data-fill-user');
-document.getElementById('loginPasswordInput').value = '';
-document.getElementById('loginPasswordInput').focus();
+document.getElementById('loginPasswordInput').value = btn.getAttribute('data-fill-pass');
 });
 });
 
 document.getElementById('loginErrorMsg').classList.add('hidden');
-document.getElementById('loginPasswordInput').value = '';
 waLoginModal.classList.remove('hidden');
 waLoginModal.classList.add('flex');
 }
 
-function requireLogin() {
-setLoginModalLocked(true);
-openLoginModal();
-}
-
 function closeLoginModal() {
-if (forceLogin) return; // tidak boleh ditutup sebelum berhasil login
 waLoginModal.classList.add('hidden');
 waLoginModal.classList.remove('flex');
 }
 
-document.getElementById('openWaLoginBtn').addEventListener('click', () => {
-setLoginModalLocked(false);
-openLoginModal();
-});
-document.getElementById('bannerSwitchCsBtn').addEventListener('click', () => {
-setLoginModalLocked(false);
-openLoginModal();
-});
+document.getElementById('openWaLoginBtn').addEventListener('click', openLoginModal);
+document.getElementById('bannerSwitchCsBtn').addEventListener('click', openLoginModal);
 document.getElementById('closeWaLoginBtn').addEventListener('click', closeLoginModal);
 document.getElementById('cancelWaLoginBtn').addEventListener('click', closeLoginModal);
 
@@ -2848,30 +2563,16 @@ return;
 }
 
 appState.currentUserId = matched.id;
-try { sessionStorage.setItem(SESSION_KEY, matched.id); } catch (err) { /* abaikan */ }
 activeChatLeadId = null;
-activeDrawerLeadId = null;
-closeLeadDrawer();
-setLoginModalLocked(false);
-waLoginModal.classList.add('hidden');
-waLoginModal.classList.remove('flex');
-document.getElementById('loginUsernameInput').value = '';
-document.getElementById('loginPasswordInput').value = '';
-
-// Mulai dari menu pertama yang boleh dibuka akun ini
-const order = [['dashboard', 'view_dashboard'], ['chatwa', 'view_chat_wa'], ['leads', 'view_leads'], ['followup', 'view_followup'], ['master', 'manage_users_roles']];
-const first = order.find(([, p]) => hasPermission(p));
-if (first) switchNavigation(first[0]);
-
-populateDropdowns();
+saveState();
 renderAll();
+closeLoginModal();
 showToast(`Berhasil login sebagai ${matched.fullName} (${getUserRole(matched).name})`);
 });
 
 // Add User Modal & Role Modal
 const addUserModal = document.getElementById('addUserModal');
 document.getElementById('openAddUserModalBtn').addEventListener('click', () => {
-if (!requirePermission('manage_users_roles')) return;
 populateDropdowns();
 addUserModal.classList.remove('hidden');
 addUserModal.classList.add('flex');
@@ -2887,7 +2588,6 @@ addUserModal.classList.remove('flex');
 
 document.getElementById('addUserForm').addEventListener('submit', (e) => {
 e.preventDefault();
-if (!requirePermission('manage_users_roles')) return;
 const fd = new FormData(e.target);
 const fullName = String(fd.get('full_name') || '').trim();
 const username = String(fd.get('username') || '').trim().toLowerCase().replace(/\s+/g, '');
@@ -2896,14 +2596,6 @@ const roleId = String(fd.get('role_id') || 'ROLE-CS');
 const activeRotation = fd.get('active_rotation') === 'on';
 
 if (!fullName || !username || !password) return;
-
-const duplicate = appState.users.some(
-(u) => u.username.toLowerCase() === username || u.fullName.toLowerCase() === fullName.toLowerCase()
-);
-if (duplicate) {
-showToast('Username atau nama lengkap sudah dipakai user lain.');
-return;
-}
 
 appState.users.push({
 id: 'USR-' + Date.now(),
@@ -2925,19 +2617,8 @@ showToast(`User "${fullName}" berhasil ditambahkan`);
 });
 
 function changeUserRole(userId, newRoleId) {
-if (!requirePermission('manage_users_roles')) return;
 const u = appState.users.find((x) => x.id === userId);
-const newRole = appState.roles.find((r) => r.id === newRoleId);
-if (!u || !newRole) return;
-
-// Cegah kehilangan semua admin
-const adminsAfter = countAdminsAfter((usr) => (usr.id === userId ? newRole : getUserRole(usr)));
-if (adminsAfter === 0) {
-showToast('Ditolak: minimal harus ada 1 user dengan izin Kelola User, Role & Fonnte.');
-renderAll();
-return;
-}
-
+if (!u) return;
 u.roleId = newRoleId;
 saveState();
 renderAll();
@@ -2946,7 +2627,6 @@ showToast(`Role ${u.fullName} diubah menjadi ${getUserRole(u).name}`);
 
 const roleModal = document.getElementById('roleModal');
 function openEditRoleModal(roleId) {
-if (!requirePermission('manage_users_roles')) return;
 const existing = appState.roles.find((r) => r.id === roleId);
 document.getElementById('editRoleIdInput').value = existing ? existing.id : '';
 document.getElementById('roleModalTitle').textContent = existing ? `Edit Role: ${existing.name}` : 'Tambah Role Baru';
@@ -2955,8 +2635,8 @@ document.getElementById('roleNameInput').value = existing ? existing.name : '';
 const activePerms = existing ? existing.permissions : ['view_dashboard', 'view_chat_wa', 'view_leads'];
 document.getElementById('rolePermissionsChecklist').innerHTML = ALL_PERMISSIONS.map((p) => `
 <label class="flex items-center gap-2.5 p-2 rounded-lg border border-slate-200 bg-slate-50/60 cursor-pointer">
-<input type="checkbox" value="${esc(p.key)}" ${activePerms.includes(p.key) ? 'checked' : ''} class="role-perm-box rounded text-brand-600 focus:ring-brand-500" />
-<span class="font-medium text-slate-700">${esc(p.label)}</span>
+<input type="checkbox" value="${p.key}" ${activePerms.includes(p.key) ? 'checked' : ''} class="role-perm-box rounded text-brand-600 focus:ring-brand-500" />
+<span class="font-medium text-slate-700">${p.label}</span>
 </label>
 `).join('');
 
@@ -2976,36 +2656,14 @@ roleModal.classList.remove('flex');
 
 document.getElementById('roleForm').addEventListener('submit', (e) => {
 e.preventDefault();
-if (!requirePermission('manage_users_roles')) return;
 const roleId = document.getElementById('editRoleIdInput').value;
 const roleName = document.getElementById('roleNameInput').value.trim();
 const checkedPerms = Array.from(document.querySelectorAll('.role-perm-box:checked')).map((el) => el.value);
 if (!roleName) return;
 
-if (!checkedPerms.some((p) => MENU_PERMISSIONS.includes(p))) {
-showToast('Pilih minimal satu menu (Dashboard, Chat WA, Leads, Follow-up, atau Kelola User) untuk role ini.');
-return;
-}
-
-const nameTaken = appState.roles.some((r) => r.id !== roleId && r.name.toLowerCase() === roleName.toLowerCase());
-if (nameTaken) {
-showToast('Nama role sudah dipakai.');
-return;
-}
-
 if (roleId) {
 const target = appState.roles.find((r) => r.id === roleId);
 if (target) {
-// Cegah kehilangan semua admin akibat izin dicabut
-const adminsAfter = countAdminsAfter((usr) => {
-const r = getUserRole(usr);
-if (r && r.id === roleId) return { permissions: checkedPerms };
-return r;
-});
-if (adminsAfter === 0) {
-showToast('Ditolak: izin "Kelola User, Role & Fonnte" tidak boleh dicabut dari semua user.');
-return;
-}
 target.name = roleName;
 target.permissions = checkedPerms;
 }
@@ -3027,7 +2685,6 @@ showToast(`Ketentuan role "${roleName}" disimpan`);
 
 // Nightly Recap Settings & Modal
 document.getElementById('saveRecapTimeBtn').addEventListener('click', () => {
-if (!requirePermission('view_recap')) return;
 const val = document.getElementById('recapTimeInput').value || '21:00';
 appState.recapSettings = { ...(appState.recapSettings || {}), time: val };
 saveState();
@@ -3037,7 +2694,6 @@ showToast(`Jam rekapan malam diatur ke pukul ${val}`);
 
 const recapModal = document.getElementById('recapModal');
 function openRecapModal() {
-if (!hasPermission('view_recap')) return;
 document.getElementById('recapTextOutput').value = buildDailyRecapText();
 recapModal.classList.remove('hidden');
 recapModal.classList.add('flex');
@@ -3051,24 +2707,19 @@ document.getElementById('closeRecapModalBtnBottom').addEventListener('click', ()
 recapModal.classList.add('hidden');
 recapModal.classList.remove('flex');
 });
-document.getElementById('copyRecapTextBtn').addEventListener('click', async () => {
+document.getElementById('copyRecapTextBtn').addEventListener('click', () => {
 const ta = document.getElementById('recapTextOutput');
-try {
-if (navigator.clipboard && window.isSecureContext) {
-await navigator.clipboard.writeText(ta.value);
-} else {
 ta.select();
+try {
 document.execCommand('copy');
-}
 showToast('Teks rekapan harian disalin ke clipboard');
 } catch (err) {
 showToast('Gagal menyalin otomatis');
 }
 });
 
-// Auto-cek jadwal rekapan malam tiap 20 detik (hanya untuk akun yang boleh melihat rekap)
+// Auto-check nightly recap schedule every 30s
 setInterval(() => {
-if (!isLoggedIn() || !hasPermission('view_recap')) return;
 const targetTime = appState.recapSettings?.time || '21:00';
 const now = new Date();
 const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
@@ -3077,15 +2728,13 @@ if (hhmm === targetTime && appState.recapSettings?.lastTriggeredDate !== today) 
 appState.recapSettings.lastTriggeredDate = today;
 saveState();
 openRecapModal();
-playNotificationTone();
 showToast(`Waktunya Rekapan Harian Malam (${targetTime})`);
 }
-}, 20000);
+}, 30000);
 
 // New Lead Modal (Manual Package Input)
 const newLeadModal = document.getElementById('newLeadModal');
 document.getElementById('openNewLeadBtn').addEventListener('click', () => {
-if (!requirePermission('create_lead')) return;
 document.getElementById('newLeadFollowupInput').value = getTodayISO();
 document.getElementById('newLeadCsSelect').value = getCurrentUser().fullName;
 newLeadModal.classList.remove('hidden');
@@ -3102,32 +2751,19 @@ newLeadModal.classList.remove('flex');
 
 document.getElementById('createLeadForm').addEventListener('submit', (e) => {
 e.preventDefault();
-if (!requirePermission('create_lead')) return;
 const fd = new FormData(e.target);
+const newId = 'LD-' + (100 + appState.leads.length + 1 + Math.floor(Math.random() * 80));
 const nowIso = new Date().toISOString();
-const csName = String(fd.get('cs_name') || getCurrentUser().fullName);
+const csName = fd.get('cs_name') || getCurrentUser().fullName;
 const followupDate = fd.get('tgl_followup') || getTodayISO();
 const destinasiManual = String(fd.get('destinasi') || '').trim();
-const noWa = String(fd.get('no_wa') || '').trim();
 
-if (!destinasiManual) {
-showToast('Paket / Destinasi wajib diisi manual.');
-return;
-}
-
-const dupPhone = appState.leads.find((l) => normalizeWaPhone(l.no_wa) === normalizeWaPhone(noWa));
-if (dupPhone) {
-showToast(`Nomor WA ini sudah terdaftar sebagai lead ${dupPhone.id} (${dupPhone.nama_tamu}, CS: ${dupPhone.cs_name}).`);
-return;
-}
-
-const newId = nextLeadId();
 const newLead = {
 id: newId,
 createdAt: nowIso,
 updatedAt: nowIso,
 nama_tamu: String(fd.get('nama_tamu') || '').trim(),
-no_wa: noWa,
+no_wa: String(fd.get('no_wa') || '').trim(),
 asal_kota: String(fd.get('asal_kota') || '').trim() || '-',
 destinasi: destinasiManual,
 tgl_tour: fd.get('tgl_tour') || addDaysISO(14),
@@ -3143,13 +2779,12 @@ tgl_followup: followupDate,
 ops: { pax: false, armada: false, jadwal: false }
 };
 
-const user = getCurrentUser();
 appState.leads.unshift(newLead);
 appState.logs.unshift({
-id: 'LOG-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+id: 'LOG-' + Date.now(),
 leadId: newId,
 timestamp: nowIso,
-cs: `${user.fullName} (@${user.username})`,
+cs: csName,
 note: String(fd.get('catatan') || '').trim() || `Lead baru masuk untuk paket: ${destinasiManual}.`,
 nextFollowup: followupDate
 });
@@ -3165,7 +2800,6 @@ showToast(`Lead baru "${newLead.nama_tamu}" ditambahkan`);
 // Fonnte & GS Modal
 const gsModal = document.getElementById('gsGuideModal');
 document.getElementById('openGsGuideBtn').addEventListener('click', () => {
-if (!requirePermission('manage_users_roles')) return;
 document.getElementById('fonnteTokenInput').value = appState.fonnte?.token || '';
 document.getElementById('fonnteOfficeWaInput').value = appState.fonnte?.officeWa || '+62 812-3456-7890';
 document.getElementById('fonnteWebhookInput').value = appState.fonnte?.webhookUrl || '';
@@ -3183,7 +2817,6 @@ gsModal.classList.remove('flex');
 
 document.getElementById('fonnteConfigForm').addEventListener('submit', (e) => {
 e.preventDefault();
-if (!requirePermission('manage_users_roles')) return;
 appState.fonnte = {
 ...(appState.fonnte || {}),
 token: document.getElementById('fonnteTokenInput').value.trim(),
@@ -3197,33 +2830,25 @@ gsModal.classList.remove('flex');
 showToast('Pengaturan Fonnte disimpan');
 });
 
-document.getElementById('copyGasSnippetBtn').addEventListener('click', async () => {
+document.getElementById('copyGasSnippetBtn').addEventListener('click', () => {
 const codeText = document.getElementById('gasCodePreview').innerText;
-try {
-if (navigator.clipboard && window.isSecureContext) {
-await navigator.clipboard.writeText(codeText);
-} else {
 const ta = document.createElement('textarea');
 ta.value = codeText;
 document.body.appendChild(ta);
 ta.select();
+try {
 document.execCommand('copy');
-document.body.removeChild(ta);
-}
 showToast('Contoh kode Google Apps Script disalin ke clipboard');
 } catch (err) {
 showToast('Gagal menyalin otomatis');
 }
+document.body.removeChild(ta);
 });
 
 document.getElementById('resetDemoDataBtn').addEventListener('click', () => {
-if (!confirm('Reset semua data demo ke kondisi awal? Anda perlu login ulang.')) return;
 appState = createInitialState();
 activeChatLeadId = null;
-activeDrawerLeadId = null;
-try { sessionStorage.removeItem(SESSION_KEY); } catch (err) { /* abaikan */ }
 saveState();
-closeLeadDrawer();
 populateDropdowns();
 renderAll();
 showToast('Data demo dikembalikan ke kondisi awal');
@@ -3231,237 +2856,7 @@ showToast('Data demo dikembalikan ke kondisi awal');
 
 // Boot
 populateDropdowns();
-if (isLoggedIn()) {
 renderAll();
-} else {
-renderAll(); // memicu requireLogin()
-}
-
-</script>
-<script>
-// =====================================================================
-//  PENYAMBUNG CRM  <->  GOOGLE APPS SCRIPT   (tidak mengubah HTML/CSS)
-//  Letakkan sebagai <script> terpisah SETELAH script utama CRM.
-// =====================================================================
-(function () {
-  'use strict';
-
-  const GS_URL = 'https://script.google.com/macros/s/AKfycbwRKTtNCYzZP9SHMuZ9Q-f_LTIrNGtbUJ_h2vgxA_DYJ2WlyDoASplh2qaMcN3oEDvurQ/exec'; // contoh: https://script.google.com/macros/s/AKfy.../exec
-  const TOKEN_KEY = 'nusantaraflow_gs_token';
-  const POLL_MS = 4000;
-  const MASK_TOKEN = '(tersimpan di server)';
-
-  let token = null;
-  try { token = sessionStorage.getItem(TOKEN_KEY); } catch (e) { token = null; }
-  let ver = '';
-  let snapshot = {};
-  let pending = 0;
-  let queue = Promise.resolve();
-  let lastDirHash = '';
-
-  async function api(action, payload) {
-    const res = await fetch(GS_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // "simple request": tanpa preflight CORS
-      body: JSON.stringify({ action, token, payload })
-    });
-    return res.json();
-  }
-
-  function entityLists() {
-    return { users: appState.users, roles: appState.roles, leads: appState.leads, logs: appState.logs, chats: appState.chats };
-  }
-
-  function settingsSnapshot() {
-    return JSON.stringify({
-      fonnteToken: (appState.fonnte && appState.fonnte.token) || '',
-      officeWa: (appState.fonnte && appState.fonnte.officeWa) || '',
-      recapTime: (appState.recapSettings && appState.recapSettings.time) || ''
-    });
-  }
-
-  function takeSnapshot() {
-    const snap = {};
-    const lists = entityLists();
-    Object.keys(lists).forEach((ent) => {
-      (lists[ent] || []).forEach((r) => { snap[ent + ':' + r.id] = JSON.stringify(r); });
-    });
-    snap.settings = settingsSnapshot();
-    snapshot = snap;
-  }
-
-  function collectChanges() {
-    const changes = [];
-    const lists = entityLists();
-    Object.keys(lists).forEach((ent) => {
-      (lists[ent] || []).forEach((r) => {
-        const key = ent + ':' + r.id;
-        const js = JSON.stringify(r);
-        if (snapshot[key] !== js) {
-          snapshot[key] = js; // tandai langsung agar tidak terkirim dobel
-          changes.push({ entity: ent, record: r });
-        }
-      });
-    });
-    const sNow = settingsSnapshot();
-    if (snapshot.settings !== sNow) {
-      let prev = {};
-      try { prev = JSON.parse(snapshot.settings || '{}'); } catch (e) { prev = {}; }
-      const now = JSON.parse(sNow);
-      const rec = {};
-      Object.keys(now).forEach((k) => { if (now[k] !== prev[k]) rec[k] = now[k]; });
-      snapshot.settings = sNow;
-      if (Object.keys(rec).length) changes.push({ entity: 'settings', record: rec });
-    }
-    return changes;
-  }
-
-  function handleAuthLost() {
-    token = null;
-    try { sessionStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* abaikan */ }
-    appState.currentUserId = null;
-    requireLogin();
-  }
-
-  function pushChanges() {
-    const changes = collectChanges();
-    if (!changes.length || !token) return Promise.resolve();
-    pending++;
-    queue = queue.then(async () => {
-      try {
-        const r = await api('batch', { changes });
-        if (r.code === 'AUTH') { handleAuthLost(); return; }
-        if (!r.ok) {
-          showToast('Ditolak server: ' + (r.error || 'gagal menyimpan'));
-          ver = ''; // paksa muat ulang data yang benar dari server
-        }
-      } catch (err) {
-        showToast('Gagal terhubung ke server (Google Apps Script). Perubahan belum tersimpan.');
-        ver = '';
-      } finally {
-        pending--;
-      }
-      await pull(true);
-    });
-    return queue;
-  }
-
-  // Semua pemanggilan saveState() di CRM sekarang berarti "kirim perubahan ke server"
-  window.saveState = function () { pushChanges(); };
-
-  // Kirim WA lewat server (token Fonnte tidak pernah ada di browser)
-  window.sendViaFonnte = async function (phone, message) {
-    try {
-      const r = await api('sendWa', { phone, message });
-      if (r.code === 'AUTH') { handleAuthLost(); return { ok: false }; }
-      return { ok: !!r.ok, data: r };
-    } catch (err) {
-      return { ok: false, reason: 'network' };
-    }
-  };
-
-  async function pull(force) {
-    if (!token) return false;
-    if (!force && pending > 0) return false;
-    let r;
-    try { r = await api('state', { ver: force ? '' : ver, uid: appState.currentUserId || '' }); }
-    catch (err) { return false; }
-    if (r.code === 'AUTH') { handleAuthLost(); return false; }
-    if (!r.ok || r.unchanged) return false;
-    if (pending > 0 && !force) return false;
-
-    const s = r.state;
-    ver = r.ver;
-    appState.users = s.users;
-    appState.roles = s.roles;
-    appState.leads = s.leads;
-    appState.logs = s.logs;
-    appState.chats = s.chats;
-    appState.fonnte = Object.assign({}, appState.fonnte || {}, s.fonnte);
-    appState.recapSettings = Object.assign({}, appState.recapSettings || {}, { time: s.recapSettings.time });
-    appState.currentUserId = s.me.id;
-    takeSnapshot();
-
-    const dirHash = JSON.stringify([s.users.map((u) => u.fullName + u.roleId), s.roles.map((x) => x.name)]);
-    if (dirHash !== lastDirHash) { lastDirHash = dirHash; populateDropdowns(); }
-    renderAll();
-    return true;
-  }
-
-  // ---- Login lewat server (menggantikan pengecekan lokal) ----
-  document.addEventListener('submit', async (e) => {
-    if (!e.target || e.target.id !== 'waLoginForm') return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-
-    const errEl = document.getElementById('loginErrorMsg');
-    const name = document.getElementById('loginUsernameInput').value.trim();
-    const pass = document.getElementById('loginPasswordInput').value;
-    let r;
-    try { r = await api('login', { username: name, password: pass }); }
-    catch (err) { r = { ok: false, error: 'Tidak bisa terhubung ke server. Cek GS_URL & koneksi.' }; }
-
-    if (!r || !r.ok) {
-      errEl.textContent = (r && r.error) || 'Login gagal.';
-      errEl.classList.remove('hidden');
-      return;
-    }
-    token = r.token;
-    try { sessionStorage.setItem(TOKEN_KEY, token); } catch (err) { /* abaikan */ }
-    ver = ''; lastDirHash = '';
-    appState.currentUserId = null;
-    activeChatLeadId = null;
-    activeDrawerLeadId = null;
-    closeLeadDrawer();
-    await pull(true);
-
-    setLoginModalLocked(false);
-    waLoginModal.classList.add('hidden');
-    waLoginModal.classList.remove('flex');
-    document.getElementById('loginUsernameInput').value = '';
-    document.getElementById('loginPasswordInput').value = '';
-    errEl.classList.add('hidden');
-    errEl.textContent = 'Nama/username atau password tidak cocok.';
-
-    const order = [['dashboard', 'view_dashboard'], ['chatwa', 'view_chat_wa'], ['leads', 'view_leads'], ['followup', 'view_followup'], ['master', 'manage_users_roles']];
-    const first = order.find(([, p]) => hasPermission(p));
-    if (first) switchNavigation(first[0]);
-    const me = getCurrentUser();
-    if (me) showToast('Berhasil login sebagai ' + me.fullName + ' (' + (getUserRole(me) ? getUserRole(me).name : '-') + ')');
-  }, true);
-
-  // Tombol reset data demo tidak berlaku untuk database sungguhan
-  document.addEventListener('click', (e) => {
-    const t = e.target && e.target.closest ? e.target.closest('#resetDemoDataBtn') : null;
-    if (!t) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    showToast('Reset demo dinonaktifkan: data tersimpan di Google Sheets. Hapus baris langsung di Sheet jika perlu.');
-  }, true);
-
-  // ---- Boot: buang data demo lokal, lalu pakai sesi server bila masih ada ----
-  appState.users = []; appState.roles = []; appState.leads = []; appState.logs = []; appState.chats = [];
-  appState.currentUserId = null;
-  try { sessionStorage.removeItem(SESSION_KEY); } catch (e) { /* abaikan */ }
-
-  if (token) {
-    pull(true).then(() => {
-      if (!isLoggedIn()) { handleAuthLost(); return; }
-      // sesi masih valid: tutup kotak login yang dibuka otomatis oleh script utama
-      setLoginModalLocked(false);
-      waLoginModal.classList.add('hidden');
-      waLoginModal.classList.remove('flex');
-      const order = [['dashboard', 'view_dashboard'], ['chatwa', 'view_chat_wa'], ['leads', 'view_leads'], ['followup', 'view_followup'], ['master', 'manage_users_roles']];
-      const first = order.find(([, p]) => hasPermission(p));
-      if (first) switchNavigation(first[0]);
-    });
-  } else {
-    requireLogin();
-  }
-
-  setInterval(() => { if (token) pull(false); }, POLL_MS);
-})();
-
 </script>
 </body>
 </html>
