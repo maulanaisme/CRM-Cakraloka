@@ -94,7 +94,7 @@ Buka Chat Sekarang &rarr;
 </div>
 </div>
 
-<!-- Top Navigation Bar (Struktur & Proporsi Asli Dikunci) -->
+<!-- Top Navigation Bar (Struktur & Proporsi Asli Dikunci + Tab Laporan) -->
 <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 <div class="flex items-center justify-between h-16 gap-3">
@@ -133,6 +133,9 @@ Leads &amp; Pipeline
 Follow-up
 <span id="navFollowupCount" class="px-1.5 py-0.5 text-[11px] font-semibold rounded-full bg-brand-100 text-brand-700">0</span>
 </button>
+<button data-nav="laporan" type="button" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
+Laporan
+</button>
 <button data-nav="master" type="button" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-medium transition-all text-slate-600 hover:text-slate-900">
 User, Role &amp; GS
 </button>
@@ -160,7 +163,7 @@ User, Role &amp; GS
 </div>
 </div>
 
-<!-- Global Filter & Search Strip -->
+<!-- Global Filter & Search Strip (Dilengkapi Pemilih Bulan / Tahun) -->
 <div class="py-2.5 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
 <div class="relative flex-1 max-w-md">
 <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -175,7 +178,11 @@ User, Role &amp; GS
 <option value="today">Masuk Hari Ini</option>
 <option value="7days">7 Hari Terakhir</option>
 <option value="30days" selected>30 Hari Terakhir</option>
+<option value="month">Pilih Bulan (Termasuk Bulan Lalu)</option>
+<option value="year">Tahun Ini</option>
 </select>
+
+<input id="filterMonthInput" type="month" class="hidden px-2.5 py-1.5 rounded-xl bg-brand-50/70 border border-brand-300 text-slate-800 font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500/30" title="Pilih bulan tertentu atau bulan-bulan sebelumnya" />
 
 <select id="filterCs" class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/30">
 <option value="all">Semua CS</option>
@@ -210,7 +217,7 @@ Reset
 </svg>
 <div class="space-y-0.5">
 <p>
-<strong>Prototipe Interaktif:</strong> Akun login aktif menentukan menu &amp; data yang bisa diakses. Paket/destinasi diisi manual per lead, dan status <strong>Tamu Batal / Belum Deal</strong> hanya terbuka setelah <strong>3x Follow-up</strong>.
+<strong>Prototipe Interaktif:</strong> Data histori mencakup beberapa bulan terakhir agar kamu bisa menguji filter bulan lalu serta laporan mingguan, bulanan, dan tahunan.
 </p>
 <p id="sharedWaSessionBanner" class="text-xs text-brand-800">
 Akun Aktif: <strong id="bannerCsUsername">Nadia Putri (@nadia)</strong> • Role: <strong id="bannerUserRole">Supervisor</strong> • WA Kantor: <strong id="bannerSharedWa">+62 812-3456-7890</strong>
@@ -240,7 +247,7 @@ Reset Demo
 <h3 id="kpiTotalLeads" class="text-2xl sm:text-3xl font-bold text-slate-900">0</h3>
 <span id="kpiTotalPax" class="text-xs font-medium text-slate-500">0 pax</span>
 </div>
-<p class="mt-1.5 text-[11px] text-slate-400">Sesuai hak akses &amp; filter</p>
+<p id="kpiPeriodLabel" class="mt-1.5 text-[11px] text-slate-400 truncate">30 Hari Terakhir</p>
 </div>
 
 <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
@@ -454,6 +461,7 @@ Kirim WA
 <span class="text-xs text-slate-500">Urutkan:</span>
 <select id="sortLeadsSelect" class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none">
 <option value="updated_desc">Update Terakhir</option>
+<option value="created_desc">Tanggal Masuk Terbaru</option>
 <option value="tour_asc">Tanggal Tour Terdekat</option>
 <option value="value_desc">Nilai Paket Tertinggi</option>
 </select>
@@ -468,7 +476,7 @@ Kirim WA
 <tr class="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/70">
 <th class="py-3 px-3 rounded-tl-xl">Tamu &amp; Kontak</th>
 <th class="py-3 px-3">Paket / Destinasi (Manual)</th>
-<th class="py-3 px-3">Tgl Tour &amp; Pax</th>
+<th class="py-3 px-3">Tgl Masuk &amp; Tour</th>
 <th class="py-3 px-3">Status Pipeline</th>
 <th class="py-3 px-3">Follow-up</th>
 <th class="py-3 px-3">Pembayaran</th>
@@ -495,7 +503,96 @@ Kirim WA
 </div>
 </section>
 
-<!-- ==================== VIEW 5: USER, ROLE & GS SCHEMA ==================== -->
+<!-- ==================== VIEW 5: LAPORAN & ANALISA MINGGUAN, BULANAN, TAHUNAN ==================== -->
+<section id="view-laporan" class="hidden space-y-6">
+<div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-4">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+<div>
+<h2 class="text-lg font-bold text-slate-900">Laporan &amp; Analisa Performa Penjualan</h2>
+<p class="text-xs text-slate-500">Rekap customer masuk, closing/deal, batal/belum deal, serta omzet secara mingguan, bulanan, dan tahunan</p>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+<div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/70">
+<button type="button" data-report-mode="weekly" class="report-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-2xs">
+Mingguan
+</button>
+<button type="button" data-report-mode="monthly" class="report-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+Bulanan
+</button>
+<button type="button" data-report-mode="yearly" class="report-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+Tahunan
+</button>
+</div>
+<button id="copyPeriodReportBtn" type="button" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">
+Salin Laporan
+</button>
+</div>
+</div>
+
+<!-- Highlight Summary Cards for Active Report Period -->
+<div id="reportHighlightCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+</div>
+
+<!-- Period Breakdown Table (Minggu / Bulan / Tahun) -->
+<div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-4">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+<div>
+<h3 id="reportBreakdownTitle" class="text-base font-bold text-slate-900">Rincian Mingguan</h3>
+<p class="text-xs text-slate-500">Perbandingan jumlah masuk, closing, batal, proses berjalan, dan omzet per periode</p>
+</div>
+<span id="reportScopeNote" class="text-xs font-medium text-brand-700 bg-brand-50 px-2.5 py-1 rounded-full border border-brand-200 self-start sm:self-auto">
+Berdasarkan data yang dapat diakses
+</span>
+</div>
+
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+<th class="py-3 px-3 rounded-tl-xl">Periode</th>
+<th class="py-3 px-3 text-center">Customer Masuk</th>
+<th class="py-3 px-3 text-center">Closing (Deal)</th>
+<th class="py-3 px-3 text-center">Batal / Blm Deal</th>
+<th class="py-3 px-3 text-center">Masih Proses</th>
+<th class="py-3 px-3 text-center">Conv. Rate</th>
+<th class="py-3 px-3 rounded-tr-xl text-right">Omzet Closing</th>
+</tr>
+</thead>
+<tbody id="reportBreakdownBody" class="divide-y divide-slate-100 text-sm"></tbody>
+</table>
+</div>
+</div>
+
+<!-- Analisa Performa CS & Destinasi pada Mode Laporan Aktif -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+<div class="lg:col-span-7 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+<h3 class="text-base font-bold text-slate-900 mb-1">Analisa Tim CS (Masuk vs Closing vs Batal)</h3>
+<p class="text-xs text-slate-500 mb-4">Evaluasi efektivitas tiap CS pada rentang analisa terpilih</p>
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+<th class="py-2.5 pr-3">CS</th>
+<th class="py-2.5 px-2 text-center">Masuk</th>
+<th class="py-2.5 px-2 text-center">Closing</th>
+<th class="py-2.5 px-2 text-center">Batal</th>
+<th class="py-2.5 pl-2 text-right">Omzet</th>
+</tr>
+</thead>
+<tbody id="reportCsTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+</table>
+</div>
+</div>
+
+<div class="lg:col-span-5 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+<h3 class="text-base font-bold text-slate-900 mb-1">Insight &amp; Catatan Analisa</h3>
+<p class="text-xs text-slate-500 mb-4">Ringkasan poin penting dari periode yang sedang dianalisa</p>
+<div id="reportInsightsList" class="space-y-2.5 text-xs"></div>
+</div>
+</div>
+</section>
+
+<!-- ==================== VIEW 6: USER, ROLE & GS SCHEMA ==================== -->
 <section id="view-master" class="hidden space-y-6">
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
 <!-- Manajemen User & Hak Akses -->
@@ -592,35 +689,41 @@ function sendDailyNightRecap() {
 </main>
 
 <!-- Mobile Bottom Navigation -->
-<nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-1.5 py-1.5 flex items-center justify-around" aria-label="Navigasi Mobile">
-<button data-nav="dashboard" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-xl text-brand-700 bg-brand-50/80 text-[11px] font-semibold flex-1">
-<svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-1 py-1.5 flex items-center justify-around" aria-label="Navigasi Mobile">
+<button data-nav="dashboard" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-1 rounded-xl text-brand-700 bg-brand-50/80 text-[10px] font-semibold flex-1">
+<svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
 </svg>
 <span>Dashboard</span>
 </button>
-<button data-nav="chatwa" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-xl text-slate-500 text-[11px] font-medium flex-1 relative">
-<svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<button data-nav="chatwa" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-1 rounded-xl text-slate-500 text-[10px] font-medium flex-1 relative">
+<svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
 </svg>
 <span>Chat WA</span>
-<span id="mobileUnreadWaBadge" class="hidden absolute top-0.5 right-2 px-1.5 rounded-full text-[10px] font-bold bg-rose-600 text-white wa-blink-badge">0</span>
+<span id="mobileUnreadWaBadge" class="hidden absolute top-0.5 right-1.5 px-1.5 rounded-full text-[9px] font-bold bg-rose-600 text-white wa-blink-badge">0</span>
 </button>
-<button data-nav="leads" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-xl text-slate-500 text-[11px] font-medium flex-1">
-<svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<button data-nav="leads" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-1 rounded-xl text-slate-500 text-[10px] font-medium flex-1">
+<svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
 </svg>
 <span>Leads</span>
 </button>
-<button data-nav="followup" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-xl text-slate-500 text-[11px] font-medium flex-1 relative">
-<svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<button data-nav="followup" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-1 rounded-xl text-slate-500 text-[10px] font-medium flex-1 relative">
+<svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
 </svg>
 <span>Follow-up</span>
-<span id="mobileFollowupBadge" class="absolute top-0.5 right-2 px-1.5 rounded-full text-[10px] font-bold bg-amber-500 text-white">0</span>
+<span id="mobileFollowupBadge" class="absolute top-0.5 right-1.5 px-1.5 rounded-full text-[9px] font-bold bg-amber-500 text-white">0</span>
 </button>
-<button data-nav="master" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-xl text-slate-500 text-[11px] font-medium flex-1">
-<svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<button data-nav="laporan" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-1 rounded-xl text-slate-500 text-[10px] font-medium flex-1">
+<svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+</svg>
+<span>Laporan</span>
+</button>
+<button data-nav="master" type="button" class="mobile-nav-btn flex flex-col items-center justify-center py-1 px-1 rounded-xl text-slate-500 text-[10px] font-medium flex-1">
+<svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197" />
 </svg>
 <span>User/Role</span>
@@ -1050,7 +1153,7 @@ Tutup
 
 <script>
 // =========================================================================
-// 1. KONFIGURASI PIPELINE, HAK AKSES ROLE & DATA AWAL
+// 1. KONFIGURASI PIPELINE, HAK AKSES ROLE & DATA AWAL (MULTI-BULAN)
 // =========================================================================
 const PIPELINE_STAGES = [
 { key: 'Baru Masuk', label: 'Baru Masuk', badgeClass: 'bg-rose-50 text-rose-700 border-rose-200', dotClass: 'bg-rose-500' },
@@ -1067,16 +1170,21 @@ const ALL_PERMISSIONS = [
 { key: 'view_all_leads', label: 'Lihat Semua Lead Tim (Jika mati: hanya lead miliknya)' },
 { key: 'create_lead', label: 'Tambah Lead Baru' },
 { key: 'view_followup', label: 'Buka Agenda Follow-up' },
+{ key: 'view_laporan', label: 'Buka Laporan Mingguan, Bulanan & Tahunan' },
 { key: 'view_recap', label: 'Lihat & Atur Rekapan Malam' },
 { key: 'manage_users_roles', label: 'Kelola User, Role & Fonnte' }
 ];
 
-const STORAGE_KEY = 'nusantaraflow_tour_crm_v2';
+const STORAGE_KEY = 'nusantaraflow_tour_crm_v3';
 
 function getTodayISO() {
 const now = new Date();
 const offset = now.getTimezoneOffset() * 60000;
 return new Date(now - offset).toISOString().slice(0, 10);
+}
+
+function getCurrentMonthYM() {
+return getTodayISO().slice(0, 7);
 }
 
 function addDaysISO(days) {
@@ -1088,6 +1196,12 @@ return new Date(now - offset).toISOString().slice(0, 10);
 
 function hoursAgoISO(hours) {
 return new Date(Date.now() - hours * 3600 * 1000).toISOString();
+}
+
+function shiftMonthISO(monthsDelta, dayOfMonth = 10) {
+const now = new Date();
+const d = new Date(now.getFullYear(), now.getMonth() + monthsDelta, dayOfMonth, 10, 0, 0);
+return d.toISOString();
 }
 
 function createInitialState() {
@@ -1113,12 +1227,12 @@ permissions: ALL_PERMISSIONS.map((p) => p.key)
 {
 id: 'ROLE-SPV',
 name: 'Supervisor CS',
-permissions: ['view_dashboard', 'view_chat_wa', 'view_leads', 'view_all_leads', 'create_lead', 'view_followup', 'view_recap']
+permissions: ['view_dashboard', 'view_chat_wa', 'view_leads', 'view_all_leads', 'create_lead', 'view_followup', 'view_laporan', 'view_recap']
 },
 {
 id: 'ROLE-CS',
 name: 'CS Staff (Lead Sendiri)',
-permissions: ['view_dashboard', 'view_chat_wa', 'view_leads', 'create_lead', 'view_followup']
+permissions: ['view_dashboard', 'view_chat_wa', 'view_leads', 'create_lead', 'view_followup', 'view_laporan']
 }
 ],
 users: [
@@ -1170,7 +1284,7 @@ ops: { pax: false, armada: false, jadwal: false }
 },
 {
 id: 'LD-103',
-createdAt: hoursAgoISO(72),
+createdAt: hoursAgoISO(120),
 updatedAt: hoursAgoISO(12),
 nama_tamu: 'Hendra Gunawan',
 no_wa: '085678901203',
@@ -1190,8 +1304,8 @@ ops: { pax: true, armada: true, jadwal: false }
 },
 {
 id: 'LD-104',
-createdAt: hoursAgoISO(96),
-updatedAt: hoursAgoISO(28),
+createdAt: shiftMonthISO(-1, 8),
+updatedAt: shiftMonthISO(-1, 11),
 nama_tamu: 'Clara Wijaya',
 no_wa: '081802345604',
 asal_kota: 'Medan',
@@ -1200,38 +1314,38 @@ tgl_tour: addDaysISO(12),
 pax: 5,
 sumber_lead: 'Referral',
 cs_name: 'Nadia Putri',
-status_pipeline: 'Follow-up',
+status_pipeline: 'Tamu Batal / Belum Deal',
 followUpCount: 3,
 unreadWa: false,
 estimasi_nilai: 10750000,
 status_bayar: 'Belum DP',
-tgl_followup: today,
+tgl_followup: '',
 ops: { pax: false, armada: false, jadwal: false }
 },
 {
 id: 'LD-105',
-createdAt: hoursAgoISO(120),
-updatedAt: hoursAgoISO(5),
+createdAt: shiftMonthISO(-1, 16),
+updatedAt: shiftMonthISO(-1, 18),
 nama_tamu: 'Rizky Ramadhan',
 no_wa: '082144556605',
 asal_kota: 'Makassar',
 destinasi: 'Raja Ampat 4D3N Custom Group',
 tgl_tour: addDaysISO(6),
-pax: 3,
+pax: 4,
 sumber_lead: 'WhatsApp',
 cs_name: 'Dimas Pratama',
 status_pipeline: 'DP/Closing',
 followUpCount: 3,
 unreadWa: false,
-estimasi_nilai: 20400000,
+estimasi_nilai: 27200000,
 status_bayar: 'Lunas',
-tgl_followup: addDaysISO(2),
+tgl_followup: '',
 ops: { pax: true, armada: true, jadwal: true }
 },
 {
 id: 'LD-106',
-createdAt: hoursAgoISO(4),
-updatedAt: hoursAgoISO(4),
+createdAt: shiftMonthISO(-1, 22),
+updatedAt: shiftMonthISO(-1, 24),
 nama_tamu: 'Dewi Anggraini',
 no_wa: '081355667706',
 asal_kota: 'Yogyakarta',
@@ -1240,19 +1354,59 @@ tgl_tour: addDaysISO(18),
 pax: 2,
 sumber_lead: 'Web/Landing Page',
 cs_name: 'Salsa Maharani',
-status_pipeline: 'Baru Masuk',
-followUpCount: 0,
+status_pipeline: 'DP/Closing',
+followUpCount: 1,
 unreadWa: false,
-estimasi_nilai: 4300000,
+estimasi_nilai: 8600000,
+status_bayar: 'Lunas',
+tgl_followup: '',
+ops: { pax: true, armada: true, jadwal: true }
+},
+{
+id: 'LD-107',
+createdAt: shiftMonthISO(-2, 12),
+updatedAt: shiftMonthISO(-2, 14),
+nama_tamu: 'Fajar Nugroho',
+no_wa: '081911223307',
+asal_kota: 'Semarang',
+destinasi: 'Tangkoko & Bunaken Explorer 3D2N',
+tgl_tour: addDaysISO(30),
+pax: 3,
+sumber_lead: 'Ads',
+cs_name: 'Dimas Pratama',
+status_pipeline: 'DP/Closing',
+followUpCount: 2,
+unreadWa: false,
+estimasi_nilai: 12900000,
+status_bayar: 'Lunas',
+tgl_followup: '',
+ops: { pax: true, armada: true, jadwal: true }
+},
+{
+id: 'LD-108',
+createdAt: shiftMonthISO(-2, 19),
+updatedAt: shiftMonthISO(-2, 21),
+nama_tamu: 'Maya Kartika',
+no_wa: '085277889908',
+asal_kota: 'Balikpapan',
+destinasi: 'Labuan Bajo Sailing Trip 4D3N',
+tgl_tour: addDaysISO(25),
+pax: 2,
+sumber_lead: 'WhatsApp',
+cs_name: 'Salsa Maharani',
+status_pipeline: 'Tamu Batal / Belum Deal',
+followUpCount: 3,
+unreadWa: false,
+estimasi_nilai: 9200000,
 status_bayar: 'Belum DP',
-tgl_followup: today,
+tgl_followup: '',
 ops: { pax: false, armada: false, jadwal: false }
 }
 ],
 logs: [
 { id: 'LOG-1', leadId: 'LD-101', timestamp: hoursAgoISO(2), cs: 'Nadia Putri', note: '[FU #1] Kirim brosur awal paket Raja Ampat 4D3N.', nextFollowup: today },
 { id: 'LOG-2', leadId: 'LD-102', timestamp: hoursAgoISO(36), cs: 'Dimas Pratama', note: '[FU #2] Konfirmasi harga kabin Phinisi 3D2N.', nextFollowup: today },
-{ id: 'LOG-3', leadId: 'LD-104', timestamp: hoursAgoISO(28), cs: 'Nadia Putri', note: '[FU #3] Tamu masih menimbang jadwal cuti bulan depan.', nextFollowup: today }
+{ id: 'LOG-3', leadId: 'LD-104', timestamp: shiftMonthISO(-1, 11), cs: 'Nadia Putri', note: '[FU #3] Tamu menunda rencana trip karena perubahan jadwal.', nextFollowup: '' }
 ],
 chats: [
 {
@@ -1272,33 +1426,6 @@ senderUsername: 'budi',
 senderName: 'Budi Santoso',
 text: 'Halo kak, kalau berangkat tanggal 21 bulan depan apakah boat-nya masih tersedia?',
 timestamp: hoursAgoISO(0.2)
-},
-{
-id: 'MSG-3',
-leadId: 'LD-102',
-direction: 'in',
-senderUsername: 'ayu',
-senderName: 'Ayu Lestari',
-text: 'Kak, untuk Phinisi 3D2N sudah termasuk jemput bandara Komodo?',
-timestamp: hoursAgoISO(37)
-},
-{
-id: 'MSG-4',
-leadId: 'LD-102',
-direction: 'out',
-senderUsername: 'dimas',
-senderName: 'Dimas Pratama',
-text: 'Betul Bu Ayu, sudah termasuk antar-jemput bandara & makan selama berlayar.',
-timestamp: hoursAgoISO(36)
-},
-{
-id: 'MSG-5',
-leadId: 'LD-104',
-direction: 'out',
-senderUsername: 'nadia',
-senderName: 'Nadia Putri',
-text: 'Halo Kak Clara, izin follow-up ke-3 untuk rencana Private Island Camping 5 pax ya.',
-timestamp: hoursAgoISO(28)
 }
 ]
 };
@@ -1333,6 +1460,7 @@ console.error('Gagal menyimpan state lokal:', err);
 
 let appState = loadState();
 let activeTab = 'dashboard';
+let activeReportMode = 'monthly';
 let activeDrawerLeadId = null;
 let activeChatLeadId = null;
 let waWebUnreadOnly = false;
@@ -1341,6 +1469,7 @@ let alertSoundMuted = false;
 const filters = {
 search: '',
 period: '30days',
+month: getCurrentMonthYM(),
 cs: 'all',
 status: 'all',
 sort: 'updated_desc'
@@ -1377,6 +1506,7 @@ dashboard: 'view_dashboard',
 chatwa: 'view_chat_wa',
 leads: 'view_leads',
 followup: 'view_followup',
+laporan: 'view_laporan',
 master: 'manage_users_roles'
 };
 
@@ -1420,9 +1550,7 @@ gain.connect(ctx.destination);
 osc.start(now + idx * 0.14);
 osc.stop(now + idx * 0.14 + 0.19);
 });
-} catch (err) {
-// Browser memblokir autoplay sebelum interaksi pertama
-}
+} catch (err) {}
 }
 
 function updatePersistentWaAlert() {
@@ -1473,6 +1601,13 @@ if (isNaN(d.getTime())) return dateStr;
 return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+function formatMonthLabel(ymStr) {
+if (!ymStr || !/^\d{4}-\d{2}$/.test(ymStr)) return ymStr || '-';
+const [y, m] = ymStr.split('-').map(Number);
+const d = new Date(y, m - 1, 1);
+return d.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+}
+
 function formatRelativeHours(isoStr) {
 if (!isoStr) return '-';
 const diffMs = Date.now() - new Date(isoStr).getTime();
@@ -1492,11 +1627,13 @@ function getStageMeta(stageKey) {
 return PIPELINE_STAGES.find((s) => s.key === stageKey) || PIPELINE_STAGES[0];
 }
 
-function normalizeWaPhone(rawPhone) {
-const digits = String(rawPhone || '').replace(/\D+/g, '');
-if (!digits) return '';
-if (digits.startsWith('0')) return '62' + digits.slice(1);
-return digits;
+function getPeriodDescription() {
+if (filters.period === 'today') return 'Masuk Hari Ini';
+if (filters.period === '7days') return '7 Hari Terakhir';
+if (filters.period === '30days') return '30 Hari Terakhir';
+if (filters.period === 'month') return `Bulan: ${formatMonthLabel(filters.month)}`;
+if (filters.period === 'year') return `Tahun ${new Date().getFullYear()}`;
+return 'Semua Periode';
 }
 
 function showToast(msg) {
@@ -1511,10 +1648,11 @@ banner.classList.add('hidden');
 }
 
 // =========================================================================
-// 5. FILTERING & QUERY DATA
+// 5. FILTERING & QUERY DATA (TERMASUK BULAN-BULAN SEBELUMNYA)
 // =========================================================================
 function getFilteredLeads() {
-const now = Date.now();
+const now = new Date();
+const currentYear = String(now.getFullYear());
 const q = filters.search.trim().toLowerCase();
 const accessible = getAccessibleLeads();
 
@@ -1522,13 +1660,19 @@ return accessible.filter((lead) => {
 if (filters.cs !== 'all' && lead.cs_name !== filters.cs) return false;
 if (filters.status !== 'all' && lead.status_pipeline !== filters.status) return false;
 
-if (filters.period !== 'all') {
-const createdMs = new Date(lead.createdAt).getTime();
-const diffDays = (now - createdMs) / (1000 * 60 * 60 * 24);
+const createdDate = new Date(lead.createdAt);
+const createdMs = createdDate.getTime();
+const diffDays = (now.getTime() - createdMs) / (1000 * 60 * 60 * 24);
+
 if (filters.period === 'today' && diffDays > 1.1) return false;
 if (filters.period === '7days' && diffDays > 7) return false;
 if (filters.period === '30days' && diffDays > 30) return false;
+if (filters.period === 'month' && filters.month) {
+const leadYM = createdDate.toISOString().slice(0, 7);
+const localYM = `${createdDate.getFullYear()}-${String(createdDate.getMonth() + 1).padStart(2, '0')}`;
+if (leadYM !== filters.month && localYM !== filters.month) return false;
 }
+if (filters.period === 'year' && String(createdDate.getFullYear()) !== currentYear) return false;
 
 if (q) {
 const haystack = [
@@ -1551,7 +1695,9 @@ return true;
 
 function getSortedLeads(list) {
 const copy = [...list];
-if (filters.sort === 'tour_asc') {
+if (filters.sort === 'created_desc') {
+copy.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+} else if (filters.sort === 'tour_asc') {
 copy.sort((a, b) => (a.tgl_tour || '9999-12-31').localeCompare(b.tgl_tour || '9999-12-31'));
 } else if (filters.sort === 'value_desc') {
 copy.sort((a, b) => Number(b.estimasi_nilai || 0) - Number(a.estimasi_nilai || 0));
@@ -1595,6 +1741,10 @@ function renderAll() {
 applyRoleVisibility();
 updatePersistentWaAlert();
 
+const monthInput = document.getElementById('filterMonthInput');
+monthInput.value = filters.month;
+monthInput.classList.toggle('hidden', filters.period !== 'month');
+
 const user = getCurrentUser();
 const role = getUserRole(user);
 const officeWa = appState.fonnte?.officeWa || '+62 812-3456-7890';
@@ -1603,6 +1753,7 @@ document.getElementById('headerActiveCsLabel').textContent = `@${user.username} 
 document.getElementById('bannerCsUsername').textContent = `${user.fullName} (@${user.username})`;
 document.getElementById('bannerUserRole').textContent = role.name;
 document.getElementById('bannerSharedWa').textContent = officeWa;
+document.getElementById('kpiPeriodLabel').textContent = getPeriodDescription();
 
 const recapTime = appState.recapSettings?.time || '21:00';
 document.getElementById('recapTimeInput').value = recapTime;
@@ -1630,6 +1781,7 @@ renderDashboard(filtered, todayFollowups, staleLeads);
 renderWaWebTab();
 renderLeadsView(sorted);
 renderFollowupTab(todayFollowups, staleLeads);
+renderLaporanTab(accessible);
 renderMasterUsersAndRoles();
 }
 
@@ -1904,11 +2056,11 @@ bodyEl.scrollTop = bodyEl.scrollHeight;
 }
 
 // =========================================================================
-// 8. TAB LEADS, FOLLOW-UP & USER/ROLE
+// 8. TAB LEADS, FOLLOW-UP, LAPORAN & USER/ROLE
 // =========================================================================
 function renderLeadsView(sortedLeads) {
 document.getElementById('leadsCountSummary').textContent =
-`Menampilkan ${sortedLeads.length} lead dari ${getAccessibleLeads().length} lead yang dapat Anda akses`;
+`Menampilkan ${sortedLeads.length} lead (${getPeriodDescription()}) dari ${getAccessibleLeads().length} lead yang dapat Anda akses`;
 
 const mobileCards = document.getElementById('leadsMobileCards');
 const desktopBody = document.getElementById('leadsDesktopBody');
@@ -1932,7 +2084,7 @@ return `
 <span class="font-bold text-slate-900 text-sm">${lead.nama_tamu}</span>
 ${lead.unreadWa ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-600 text-white wa-blink-badge">WA Baru</span>` : ''}
 </div>
-<p class="text-xs text-slate-500">${lead.no_wa} • ${lead.asal_kota || '-'}</p>
+<p class="text-xs text-slate-500">${lead.no_wa} • Masuk: ${formatShortDate(String(lead.createdAt).slice(0, 10))}</p>
 </div>
 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${stage.badgeClass}">${stage.label}</span>
 </div>
@@ -1979,8 +2131,8 @@ ${lead.unreadWa ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-r
 <div class="text-[11px] text-slate-400">${lead.sumber_lead}</div>
 </td>
 <td class="py-3 px-3 text-xs">
-<div class="font-medium text-slate-800">${formatShortDate(lead.tgl_tour)}</div>
-<div class="text-slate-500">${lead.pax} pax • ${formatIDR(lead.estimasi_nilai)}</div>
+<div class="font-medium text-slate-800">Masuk: ${formatShortDate(String(lead.createdAt).slice(0, 10))}</div>
+<div class="text-slate-500">Tour: ${formatShortDate(lead.tgl_tour)} • ${lead.pax} pax</div>
 </td>
 <td class="py-3 px-3">
 <select onchange="quickUpdateStatus('${lead.id}', this.value)" class="px-2.5 py-1 rounded-lg text-xs font-semibold border cursor-pointer focus:outline-none ${stage.badgeClass}">
@@ -2001,6 +2153,7 @@ ${fuCount}/3
 </td>
 <td class="py-3 px-3">
 <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${payBadge}">${lead.status_bayar}</span>
+<div class="text-[11px] font-semibold text-slate-700 mt-0.5">${formatIDR(lead.estimasi_nilai)}</div>
 </td>
 <td class="py-3 px-3 text-xs font-medium text-slate-700">${lead.cs_name}</td>
 <td class="py-3 px-3 text-right">
@@ -2056,6 +2209,206 @@ Kelola / Catat Hasil
 </div>
 `;
 }).join('');
+}
+
+// =========================================================================
+// 8B. LAPORAN & ANALISA MINGGUAN, BULANAN, TAHUNAN
+// =========================================================================
+function getPeriodKey(dateInput, mode) {
+const d = new Date(dateInput);
+const y = d.getFullYear();
+const m = String(d.getMonth() + 1).padStart(2, '0');
+if (mode === 'yearly') {
+return { key: `${y}`, label: `Tahun ${y}`, sortKey: `${y}` };
+}
+if (mode === 'monthly') {
+const ym = `${y}-${m}`;
+return { key: ym, label: formatMonthLabel(ym), sortKey: ym };
+}
+// Weekly: mulai Senin s.d. Minggu
+const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const day = copy.getDay();
+const diffToMonday = day === 0 ? -6 : 1 - day;
+const monday = new Date(copy);
+monday.setDate(copy.getDate() + diffToMonday);
+const sunday = new Date(monday);
+sunday.setDate(monday.getDate() + 6);
+
+const mStr = monday.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
+const sStr = sunday.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+const isoMon = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`;
+return { key: isoMon, label: `Minggu (${mStr} - ${sStr})`, sortKey: isoMon };
+}
+
+function summarizeLeads(list) {
+const masuk = list.length;
+const pax = list.reduce((s, l) => s + Number(l.pax || 0), 0);
+const closingLeads = list.filter((l) => l.status_pipeline === 'DP/Closing');
+const batalLeads = list.filter((l) => l.status_pipeline === 'Tamu Batal / Belum Deal');
+const prosesLeads = list.filter((l) => !['DP/Closing', 'Tamu Batal / Belum Deal'].includes(l.status_pipeline));
+const omzet = closingLeads.reduce((s, l) => s + Number(l.estimasi_nilai || 0), 0);
+const conv = masuk > 0 ? ((closingLeads.length / masuk) * 100).toFixed(1) : '0.0';
+return {
+masuk,
+pax,
+closingCount: closingLeads.length,
+batalCount: batalLeads.length,
+prosesCount: prosesLeads.length,
+omzet,
+conv
+};
+}
+
+function renderLaporanTab(accessibleLeads) {
+const now = new Date();
+const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+const currentYear = String(now.getFullYear());
+const sevenDaysAgo = Date.now() - 7 * 24 * 3600 * 1000;
+
+let scopeLeads = accessibleLeads;
+let modeHeading = 'Analisa Bulanan (Bulan Berjalan)';
+
+if (activeReportMode === 'weekly') {
+scopeLeads = accessibleLeads.filter((l) => new Date(l.createdAt).getTime() >= sevenDaysAgo);
+modeHeading = 'Analisa Mingguan (7 Hari Terakhir)';
+} else if (activeReportMode === 'monthly') {
+scopeLeads = accessibleLeads.filter((l) => {
+const d = new Date(l.createdAt);
+const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+return ym === currentYM;
+});
+modeHeading = `Analisa Bulanan (${formatMonthLabel(currentYM)})`;
+} else if (activeReportMode === 'yearly') {
+scopeLeads = accessibleLeads.filter((l) => String(new Date(l.createdAt).getFullYear()) === currentYear);
+modeHeading = `Analisa Tahunan (Tahun ${currentYear})`;
+}
+
+const summary = summarizeLeads(scopeLeads);
+
+document.getElementById('reportHighlightCards').innerHTML = `
+<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+<p class="text-[11px] font-medium text-slate-500">Customer Masuk</p>
+<p class="text-xl font-bold text-slate-900 mt-1">${summary.masuk}</p>
+<p class="text-[11px] text-slate-400 mt-0.5">${summary.pax} pax • ${modeHeading.split('(')[0].trim()}</p>
+</div>
+<div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+<p class="text-[11px] font-medium text-emerald-800">Closing / Deal</p>
+<p class="text-xl font-bold text-emerald-700 mt-1">${summary.closingCount}</p>
+<p class="text-[11px] text-emerald-700 mt-0.5">Conv. ${summary.conv}%</p>
+</div>
+<div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200/80">
+<p class="text-[11px] font-medium text-rose-800">Batal / Blm Deal</p>
+<p class="text-xl font-bold text-rose-700 mt-1">${summary.batalCount}</p>
+<p class="text-[11px] text-rose-600 mt-0.5">Setelah proses FU</p>
+</div>
+<div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80">
+<p class="text-[11px] font-medium text-amber-800">Masih Proses</p>
+<p class="text-xl font-bold text-amber-700 mt-1">${summary.prosesCount}</p>
+<p class="text-[11px] text-amber-700 mt-0.5">Baru / Penawaran / FU</p>
+</div>
+<div class="p-3.5 rounded-xl bg-brand-50/70 border border-brand-200/80 col-span-2">
+<p class="text-[11px] font-medium text-brand-900">Omzet Closing (${modeHeading.split('(')[0].trim()})</p>
+<p class="text-xl font-bold text-brand-800 mt-1">${formatIDR(summary.omzet)}</p>
+<p class="text-[11px] text-brand-700 mt-0.5">Dari ${summary.closingCount} transaksi deal</p>
+</div>
+`;
+
+const titleMap = {
+weekly: 'Rincian Mingguan (Seluruh Histori)',
+monthly: 'Rincian Bulanan (Termasuk Bulan-Bulan Sebelumnya)',
+yearly: 'Rincian Tahunan'
+};
+document.getElementById('reportBreakdownTitle').textContent = titleMap[activeReportMode] || 'Rincian Periode';
+
+const groupedMap = new Map();
+accessibleLeads.forEach((lead) => {
+const p = getPeriodKey(lead.createdAt, activeReportMode);
+if (!groupedMap.has(p.key)) {
+groupedMap.set(p.key, { ...p, items: [] });
+}
+groupedMap.get(p.key).items.push(lead);
+});
+
+const groupedRows = Array.from(groupedMap.values()).sort((a, b) => b.sortKey.localeCompare(a.sortKey));
+const breakdownBody = document.getElementById('reportBreakdownBody');
+
+if (groupedRows.length === 0) {
+breakdownBody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-xs text-slate-400">Belum ada data laporan untuk periode ini.</td></tr>`;
+} else {
+breakdownBody.innerHTML = groupedRows.map((grp) => {
+const st = summarizeLeads(grp.items);
+return `
+<tr class="hover:bg-slate-50/80 transition">
+<td class="py-3 px-3 font-semibold text-slate-900">${grp.label}</td>
+<td class="py-3 px-3 text-center font-semibold text-slate-700">${st.masuk}</td>
+<td class="py-3 px-3 text-center font-bold text-emerald-700">${st.closingCount}</td>
+<td class="py-3 px-3 text-center font-semibold text-rose-600">${st.batalCount}</td>
+<td class="py-3 px-3 text-center text-amber-700 font-medium">${st.prosesCount}</td>
+<td class="py-3 px-3 text-center text-xs font-semibold text-brand-700">${st.conv}%</td>
+<td class="py-3 px-3 text-right font-bold text-slate-900">${formatIDR(st.omzet)}</td>
+</tr>
+`;
+}).join('');
+}
+
+const csReportBody = document.getElementById('reportCsTableBody');
+csReportBody.innerHTML = appState.users.map((u) => {
+const uLeads = scopeLeads.filter((l) => l.cs_name === u.fullName);
+const uStats = summarizeLeads(uLeads);
+return `
+<tr class="hover:bg-slate-50/80 transition">
+<td class="py-2.5 pr-3 font-semibold text-slate-900">${u.fullName}</td>
+<td class="py-2.5 px-2 text-center font-semibold text-slate-700">${uStats.masuk}</td>
+<td class="py-2.5 px-2 text-center font-bold text-emerald-700">${uStats.closingCount}</td>
+<td class="py-2.5 px-2 text-center font-semibold text-rose-600">${uStats.batalCount}</td>
+<td class="py-2.5 pl-2 text-right font-semibold text-slate-900">${formatIDR(uStats.omzet)}</td>
+</tr>
+`;
+}).join('');
+
+const allStats = summarizeLeads(accessibleLeads);
+const topDestMap = new Map();
+scopeLeads.forEach((l) => {
+const key = l.destinasi || 'Paket Tour';
+topDestMap.set(key, (topDestMap.get(key) || 0) + 1);
+});
+const topDest = Array.from(topDestMap.entries()).sort((a, b) => b[1] - a[1])[0];
+
+document.getElementById('reportInsightsList').innerHTML = `
+<div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+<div class="font-bold text-slate-900">${modeHeading}</div>
+<p class="text-slate-600 mt-0.5">Masuk <strong>${summary.masuk} customer</strong>, <strong>${summary.closingCount} closing</strong>, <strong>${summary.batalCount} batal/belum deal</strong>, dan <strong>${summary.prosesCount} masih proses</strong>.</p>
+</div>
+<div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+<div class="font-bold text-slate-900">Paket / Destinasi Terbanyak</div>
+<p class="text-slate-600 mt-0.5">${topDest ? `<strong>${topDest[0]}</strong> (${topDest[1]} lead pada rentang ini).` : 'Belum ada data paket pada rentang ini.'}</p>
+</div>
+<div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+<div class="font-bold text-slate-900">Akumulasi Keseluruhan Data</div>
+<p class="text-slate-600 mt-0.5">Total <strong>${allStats.masuk} customer</strong> masuk, <strong>${allStats.closingCount} closing</strong> (${formatIDR(allStats.omzet)}), dan <strong>${allStats.batalCount} batal/belum deal</strong>.</p>
+</div>
+`;
+}
+
+function buildPeriodReportClipboardText() {
+const accessible = getAccessibleLeads();
+const groupedMap = new Map();
+accessible.forEach((lead) => {
+const p = getPeriodKey(lead.createdAt, activeReportMode);
+if (!groupedMap.has(p.key)) groupedMap.set(p.key, { ...p, items: [] });
+groupedMap.get(p.key).items.push(lead);
+});
+const rows = Array.from(groupedMap.values())
+.sort((a, b) => b.sortKey.localeCompare(a.sortKey))
+.slice(0, 6)
+.map((grp) => {
+const st = summarizeLeads(grp.items);
+return `- ${grp.label}: Masuk ${st.masuk} | Closing ${st.closingCount} | Batal ${st.batalCount} | Omzet ${formatIDR(st.omzet)}`;
+})
+.join('\n');
+
+const modeLabel = activeReportMode === 'weekly' ? 'MINGGUAN' : activeReportMode === 'yearly' ? 'TAHUNAN' : 'BULANAN';
+return `*LAPORAN & ANALISA ${modeLabel} — NUSANTARAFLOW CRM*\n----------------------------------------\n${rows || 'Belum ada data'}`;
 }
 
 function renderMasterUsersAndRoles() {
@@ -2286,7 +2639,7 @@ csLines
 
 function switchNavigation(tabName) {
 activeTab = tabName;
-const views = ['dashboard', 'chatwa', 'leads', 'followup', 'master'];
+const views = ['dashboard', 'chatwa', 'leads', 'followup', 'laporan', 'master'];
 views.forEach((v) => {
 document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tabName);
 });
@@ -2299,7 +2652,7 @@ btn.className = base + (isActive ? 'bg-white text-slate-900 shadow-sm' : 'text-s
 
 document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
 const isActive = btn.getAttribute('data-nav') === tabName;
-const base = 'mobile-nav-btn flex flex-col items-center justify-center py-1 px-1.5 rounded-xl text-[11px] flex-1 relative ';
+const base = 'mobile-nav-btn flex flex-col items-center justify-center py-1 px-1 rounded-xl text-[10px] flex-1 relative ';
 btn.className = base + (isActive ? 'text-brand-700 bg-brand-50/80 font-semibold' : 'text-slate-500 font-medium');
 });
 
@@ -2311,6 +2664,33 @@ applyRoleVisibility();
 // =========================================================================
 document.querySelectorAll('[data-nav]').forEach((btn) => {
 btn.addEventListener('click', () => switchNavigation(btn.getAttribute('data-nav')));
+});
+
+document.querySelectorAll('.report-mode-btn').forEach((btn) => {
+btn.addEventListener('click', () => {
+activeReportMode = btn.getAttribute('data-report-mode');
+document.querySelectorAll('.report-mode-btn').forEach((b) => {
+const selected = b.getAttribute('data-report-mode') === activeReportMode;
+b.className = 'report-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition ' +
+(selected ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900');
+});
+renderLaporanTab(getAccessibleLeads());
+});
+});
+
+document.getElementById('copyPeriodReportBtn').addEventListener('click', () => {
+const txt = buildPeriodReportClipboardText();
+const ta = document.createElement('textarea');
+ta.value = txt;
+document.body.appendChild(ta);
+ta.select();
+try {
+document.execCommand('copy');
+showToast('Laporan analisa disalin ke clipboard');
+} catch (err) {
+showToast('Gagal menyalin otomatis');
+}
+document.body.removeChild(ta);
 });
 
 document.getElementById('viewAllLeadsFromPipeline').addEventListener('click', () => switchNavigation('leads'));
@@ -2358,7 +2738,18 @@ renderAll();
 });
 document.getElementById('filterPeriod').addEventListener('change', (e) => {
 filters.period = e.target.value;
+if (filters.period === 'month' && !filters.month) {
+filters.month = getCurrentMonthYM();
+}
 renderAll();
+});
+document.getElementById('filterMonthInput').addEventListener('change', (e) => {
+if (e.target.value) {
+filters.month = e.target.value;
+filters.period = 'month';
+document.getElementById('filterPeriod').value = 'month';
+renderAll();
+}
 });
 document.getElementById('filterCs').addEventListener('change', (e) => {
 filters.cs = e.target.value;
@@ -2375,6 +2766,7 @@ renderAll();
 document.getElementById('resetFiltersBtn').addEventListener('click', () => {
 filters.search = '';
 filters.period = 'all';
+filters.month = getCurrentMonthYM();
 filters.cs = 'all';
 filters.status = 'all';
 document.getElementById('globalSearchInput').value = '';
